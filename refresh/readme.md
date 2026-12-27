@@ -1,0 +1,11 @@
+# Refreshing the data
+
+`build.txt` is the Python script (save it as `build.py`) that makes every file in `data/`.
+
+1. `pip install pandas pyarrow`
+2. `mkdir -p raw out && python3 build.py raw out --fetch`
+3. Publish these files over the same names in `data/`: `core.json`, `extras.json`, `big.json`, `history.json`, `logs-2027.json`, `shots-2027.json`. Past seasons do not change.
+
+The source (sportsdataverse hoopR, on raw.githubusercontent.com) rebuilds overnight during the season.
+
+Seasons before 1996-97 come from Basketball-Reference data in public collections, all fetched by the same command: season totals from sumitrodatta/bball-reference-datasets, box scores (playoffs and big games) from royan963/nba-site-remade, and a second set of playoff totals from TallData/NBA-Stats, used only to fill a stat the box scores lack when both agree on games and points. Next season, change `CUR` in the script.

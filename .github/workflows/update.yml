@@ -1,0 +1,27 @@
+name: Refresh stats
+on:
+  schedule:
+    - cron: "30 11 * * *"   # every day at 11:30 UTC, after the overnight data build
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: raw/h
+          key: past-seasons-v1
+      - run: pip install pandas pyarrow
+      - run: python refresh/build.py raw data --fetch
+      - run: |
+          git config user.name "stats-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Refresh stats"
+          git push

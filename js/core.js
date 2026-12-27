@@ -1,0 +1,242 @@
+/* Data loading, formatting, percentiles, game log maths. Everything is global: classic scripts, loaded in order. */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sum = a => a.reduce((x, y) => x + (y || 0), 0);
+const D = { logs: {}, shots: {}, S: {}, P: new Map(), T: {} };
+
+async function getJSON(name, onBytes) {
+  const r = await fetch('data/' + name);
+  if (!r.ok) throw new Error(name + ' ' + r.status);
+  if (!onBytes || !r.body) return r.json();
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(n); }
+  return JSON.parse(await new Blob(parts).text());
+}
+const once = {};
+const load = (name, f) => once[name] ??= getJSON(name).then(f).catch(e => { delete once[name]; throw e; });
+
+async function loadCore(onBytes) {
+  const c = await getJSON('core.json', onBytes);
+  D.season = c.season; D.through = c.through; D.built = c.built; D.proj = PROJ_ON ? c.proj : null; D.star = c.star; D.stats = c.stats; D.injuries = c.injuries; D.teams = c.teams;
+  c.stats.forEach((s, i) => { s.i = i; D.S[s.k] = s; });
+  c.teams.forEach(t => D.T[t.ab] = t);
+  D.players = c.players.map(r => { const p = {}; c.bio.forEach((k, i) => p[k] = r[i]); p.s = r.slice(c.bio.length); p.f = fold(p.name); return p; });
+  D.players.forEach(p => D.P.set(p.id, p));
+  D.schedule = c.schedule.map(g => ({ id: g[0], date: g[1], h: g[2], a: g[3], hs: g[4], as: g[5], time: g[6], cup: g[7] === 'C' }));
+  D.inj = new Map(c.injuries.filter(i => i[0]).map(i => [i[0], { status: i[3], why: i[4], date: i[5], at: i[6] }]));
+  D.groups = [...new Set(c.stats.map(s => s.g))];
+  for (const key of TEAM_KEYS) { const v = D.teams.map(t => t[key.k]).filter(x => x != null).sort((a, b) => key.good < 0 ? a - b : b - a); D.teams.forEach(t => (t.rk ??= {})[key.k] = t[key.k] == null ? null : v.indexOf(t[key.k]) + 1); }
+}
+
+/* ---------- seasons, dates, numbers */
+const szn = y => `${y - 1}-${String(y).slice(2)}`;
+const DAY = 864e5, dnum = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
+const dstr = n => new Date(n * DAY).toISOString().slice(0, 10);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const sd = s => `${MON[+s.slice(5, 7) - 1]} ${+s.slice(8, 10)}`;
+const ld = s => `${WD[new Date(dnum(s) * DAY).getUTCDay()]}, ${sd(s)}`;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const f1 = (v, d = 1) => v == null || !isFinite(v) ? '–' : v.toFixed(d);
+const pc = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v * 100).toFixed(d) + '%';
+const sg = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : '') + v.toFixed(d);
+const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/* ---------- player stats and percentiles */
+const MODES = { g: 'Per game', p36: 'Per 36 min', p100: 'Per 100 poss', tot: 'Totals' };
+function val(p, k, m = 'g') {
+  const s = D.S[k], v = p.s[s.i]; if (v == null) return null;
+  if (s.t !== 't' || m === 'tot') return v;
+  const d = s.dk && p.dn[s.dk], gp = d ? d[0] : p.gp, min = d ? d[1] : p.min; // tracking stats count only the games the cameras logged
+  if (m === 'p36') return min ? v / min * 36 : null;
+  if (m === 'p100') return p.poss && min ? v / (p.poss * min / p.min) * 100 : null;
+  return gp ? v / gp : null;
+}
+function fmt(k, v, m = 'g') {
+  const s = D.S[k]; if (v == null || !isFinite(v)) return '–';
+  if (s.t === 'p') return k === 'sqx' ? sg(v * 100) : pc(v);
+  if (s.t === 'c') return v.toFixed(s.d);
+  const d = s.t === 't' && m === 'tot' ? (Number.isInteger(v) ? 0 : 1) : s.d || 1;
+  return ['pm', 'nrtg', 'bpm', 'obpm', 'dbpm', 'rapm', 'orapm', 'drapm', 'lev'].includes(k) ? sg(v, d) : v.toFixed(d);
+}
+const teamGames = () => D._tg ??= Math.max(...D.teams.map(t => t.gp));
+const isReg = p => p.min / p.gp >= 12 && p.gp >= teamGames() * .3;
+const meets = (p, s) => !s.q || (p.s[D.S[s.q[0]].i] || 0) >= s.q[1];
+const pctCache = {};
+function dist(k, m = 'g', pos = '') {
+  const s = D.S[k];
+  return pctCache[k + m + pos] ??= D.players.filter(p => isReg(p) && (!pos || p.pos === pos) && meets(p, s)).map(p => val(p, k, m)).filter(v => v != null).sort((a, b) => a - b);
+}
+function pctOf(k, v, m, pos) {
+  const a = dist(k, m, pos); if (v == null || !a.length) return null;
+  let lo = 0, eq = 0; for (const x of a) { if (x < v - 1e-9) lo++; else if (x <= v + 1e-9) eq++; else break; }
+  let q = (lo + eq / 2) / a.length * 100; if (D.S[k].good < 0) q = 100 - q;
+  return clamp(Math.round(q), 1, 99);
+}
+const pct = (p, k, m = 'g', pos = '') => meets(p, D.S[k]) ? pctOf(k, val(p, k, m), m, pos) : null;
+function rank(p, k, m = 'g', pos = '') {
+  if (!isReg(p) || !meets(p, D.S[k])) return null; const v = val(p, k, m); if (v == null) return null;
+  const a = dist(k, m, pos); return { r: (D.S[k].good < 0 ? a.filter(x => x < v - 1e-9) : a.filter(x => x > v + 1e-9)).length + 1, of: a.length };
+}
+const inkOn = h => { const n = parseInt(h.slice(1), 16), l = .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); return l > 165 ? '#17120e' : '#fff'; };
+/* diverging blue - grey - red, 0..100 */
+function pcol(q) {
+  const mix = (a, b, t) => a.map((x, i) => Math.round(x + (b[i] - x) * t)), B = [36, 86, 214], M = [139, 134, 130], R = [206, 43, 34];
+  const t = q < 50 ? mix(B, M, q / 50) : mix(M, R, (q - 50) / 50); return `rgb(${t})`;
+}
+const tint = q => q == null ? '' : `background:color-mix(in srgb,${pcol(q)} ${Math.round(Math.abs(q - 50) * .78 + 4)}%,transparent)`;
+
+const POSN = { G: 'Guards', F: 'Forwards', C: 'Centers' };
+const TEAM_KEYS = [
+  ['adj_net_rtg', 'Adjusted net rating', 'Adj net', 1, 'sg'], ['net_rtg', 'Net rating', 'Net', 1, 'sg'], ['off_rtg', 'Offensive rating', 'ORTG', 1, 'n'], ['def_rtg', 'Defensive rating', 'DRTG', -1, 'n'], ['pace', 'Pace', 'Pace', 1, 'n'],
+  ['pts', 'Points per game', 'PTS', 1, 'n'], ['efg_pct', 'Effective FG%', 'eFG%', 1, 'p'], ['ts_pct', 'True shooting', 'TS%', 1, 'p'], ['tov_pct', 'Turnover rate', 'TOV%', -1, 'p'], ['orb_pct', 'Offensive rebound rate', 'OREB%', 1, 'p'], ['ft_rate', 'Free throw rate', 'FT rate', 1, 'n3'],
+  ['opp_efg_pct', 'Opponent eFG%', 'Opp eFG%', -1, 'p'], ['opp_tov_pct', 'Opponent turnover rate', 'Opp TOV%', 1, 'p'], ['opp_orb_pct', 'Opponent offensive rebound rate', 'Opp OREB%', -1, 'p'], ['opp_ft_rate', 'Opponent free throw rate', 'Opp FT rate', -1, 'n3'], ['sos', 'Strength of schedule', 'SOS', 1, 'sg'],
+  ['reb', 'Rebounds per game', 'REB', 1, 'n'], ['ast', 'Assists per game', 'AST', 1, 'n'], ['stl', 'Steals per game', 'STL', 1, 'n'], ['blk', 'Blocks per game', 'BLK', 1, 'n'], ['tov', 'Turnovers per game', 'TOV', -1, 'n'], ['fg3m', 'Threes per game', '3PM', 1, 'n'], ['fg3a', 'Three attempts per game', '3PA', 1, 'n'], ['fg3_pct', 'Three-point %', '3P%', 1, 'p'], ['ft_pct', 'Free throw %', 'FT%', 1, 'p'],
+  ['paint', 'Points in the paint', 'Paint', 1, 'n'], ['fb', 'Fast break points', 'Fast break', 1, 'n'], ['opaint', 'Paint points allowed', 'Opp paint', -1, 'n'], ['ofb', 'Fast break points allowed', 'Opp fast break', -1, 'n'], ['zone', 'Zone defense share', 'Zone D', 1, 'p'],
+].map(([k, n, l, good, f]) => ({ k, n, l, good, f }));
+const TK = Object.fromEntries(TEAM_KEYS.map(t => [t.k, t]));
+const tfmt = (k, v) => ({ sg: () => sg(v), p: () => pc(v), n: () => f1(v), n3: () => f1(v, 3) }[TK[k].f])();
+
+/* ---------- game logs */
+const GS = { // game level stats: label, name, getter
+  pts: ['PTS', 'Points'], reb: ['REB', 'Rebounds'], ast: ['AST', 'Assists'], stl: ['STL', 'Steals'], blk: ['BLK', 'Blocks'], tov: ['TOV', 'Turnovers'], fg3m: ['3PM', 'Threes made'], fg3a: ['3PA', 'Threes attempted'], fgm: ['FGM', 'Field goals made'], fga: ['FGA', 'Field goals attempted'], ftm: ['FTM', 'Free throws made'], fta: ['FTA', 'Free throws attempted'], oreb: ['OREB', 'Offensive rebounds'], dreb: ['DREB', 'Defensive rebounds'],
+  pra: ['PRA', 'Points + rebounds + assists'], pr: ['P+R', 'Points + rebounds'], pa: ['P+A', 'Points + assists'], ra: ['R+A', 'Rebounds + assists'], stocks: ['STK', 'Steals + blocks'], fp: ['FPTS', 'Fantasy points'], min: ['MIN', 'Minutes'], pm: ['+/-', 'Plus-minus'], pf: ['PF', 'Fouls'], q1: ['1Q', 'First-quarter points'], h1: ['1H', 'First-half points'],
+};
+const F = ['gi', 'side', 'min', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm', 'st', 'q1', 'h1'];
+function loadLogs(y = D.season) {
+  return load(`logs-${y}.json`, L => {
+    L.games = L.games.map((g, i) => ({ i, id: g[0], date: g[1], h: g[2], a: g[3], hs: g[4], as: g[5], type: g[6], y }));
+    const last = {}; L.rest = {};
+    for (const g of L.games) for (const t of [g.h, g.a]) { const d = dnum(g.date); L.rest[g.i + t] = last[t] ? d - last[t] : 9; last[t] = d; }
+    L.tg = {}; for (const g of L.games) for (const t of [g.h, g.a]) (L.tg[t] ??= []).push(g.i);
+    L.cache = new Map(); D.logs[y] = L; return L;
+  });
+}
+function mk(L, r, pid) {
+  const o = {}; F.forEach((k, i) => o[k] = r[i]); const g = L.games[o.gi]; o.g = g; o.pid = pid;
+  o.team = o.side ? g.a : g.h; o.opp = o.side ? g.h : g.a; o.home = !o.side; o.win = o.side ? g.as > g.hs : g.hs > g.as; o.ts = o.side ? g.as : g.hs; o.os = o.side ? g.hs : g.as;
+  o.pts = 2 * o.fgm + o.fg3m + o.ftm; o.reb = o.oreb + o.dreb; o.pra = o.pts + o.reb + o.ast; o.pr = o.pts + o.reb; o.pa = o.pts + o.ast; o.ra = o.reb + o.ast; o.stocks = o.stl + o.blk;
+  o.fp = o.pts + 1.2 * o.reb + 1.5 * o.ast + 3 * o.stocks - o.tov; o.rest = L.rest[g.i + o.team]; o.dbl = [o.pts, o.reb, o.ast, o.stl, o.blk].filter(x => x >= 10).length;
+  return o;
+}
+function rowsOf(L, pid) { let r = L.cache.get(pid); if (!r) L.cache.set(pid, r = (L.players[pid] || []).map(x => mk(L, x, pid))); return r; }
+function teamRows(L, ab) { return L.cache.get(ab) || (L.cache.set(ab, (L.teams[ab] || []).map(x => mk(L, x, ab))), L.cache.get(ab)); }
+const allRows = L => L.all ??= Object.keys(L.players).flatMap(p => rowsOf(L, +p));
+const pname = id => D.P.get(+id)?.name || D.logs[D.season]?.names[id] || D.hist?.names[id] || D.big?.names[id] || Object.values(D.logs).map(l => l.names[id]).find(Boolean) || 'Player ' + id;
+
+const OPS = { '>=': (a, b) => a >= b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '<': (a, b) => a < b, '=': (a, b) => a === b };
+function filt(rows, f = {}) {
+  let r = rows;
+  if (f.type) r = r.filter(o => f.type === 'P' ? o.g.type === 'P' : o.g.type !== 'P');
+  if (f.opp?.length) r = r.filter(o => f.opp.includes(o.opp));
+  if (f.team) r = r.filter(o => o.team === f.team);
+  if (f.ha) r = r.filter(o => o.home === (f.ha === 'H'));
+  if (f.wl) r = r.filter(o => o.win === (f.wl === 'W'));
+  if (f.rest != null && f.rest !== '') r = r.filter(o => +f.rest >= 3 ? o.rest >= 4 && o.rest < 9 : o.rest === +f.rest + 1);
+  if (f.st != null) r = r.filter(o => o.st === f.st);
+  if (f.month) r = r.filter(o => +o.g.date.slice(5, 7) === +f.month);
+  if (f.from) r = r.filter(o => o.g.date >= f.from);
+  if (f.to) r = r.filter(o => o.g.date <= f.to);
+  if (f.tier) { const s = tierSet(f.tier); r = r.filter(o => s.has(o.opp)); }
+  if (f.without?.length) r = r.filter(o => f.without.every(w => sameTeam(o, w) && !played(o, w)));
+  if (f.with?.length) r = r.filter(o => f.with.every(w => played(o, w)));
+  if (f.dd) r = r.filter(o => !o.old && o.dbl >= f.dd);      // older box scores miss too many rebounds and assists to count double-doubles fairly
+  if (f.conds?.length) r = r.filter(o => f.conds.every(c => o[c.k] != null && OPS[c.op](o[c.k], c.v)));
+  if (f.last) r = r.slice(-f.last);
+  return r;
+}
+const played = (o, w) => { const L = D.logs[o.g.y]; const s = (L.ps ??= {})[w] ??= new Set((L.players[w] || []).map(x => x[0] + '|' + x[1])); return s.has(o.gi + '|' + o.side); };
+const sameTeam = (o, w) => { // was w on this team's roster when the game was played?
+  const rs = rowsOf(D.logs[o.g.y], w), own = rs.filter(x => x.team === o.team); if (!own.length || o.pid === w) return false;
+  return (rs[0].team === o.team || own[0].g.date <= o.g.date) && (rs.at(-1).team === o.team || own.at(-1).g.date >= o.g.date);
+};
+const TIERS = { topd: ['top 10 defenses', 'def_rtg', 1], botd: ['bottom 10 defenses', 'def_rtg', 0], topt: ['top 10 teams', 'adj_net_rtg', 1], bott: ['bottom 10 teams', 'adj_net_rtg', 0], fast: ['the 10 fastest teams', 'pace', 1], slow: ['the 10 slowest teams', 'pace', 0] };
+const tierSet = t => new Set(D.teams.filter(x => TIERS[t][2] ? x.rk[TIERS[t][1]] <= 10 : x.rk[TIERS[t][1]] > 20).map(x => x.ab));
+function agg(rows) {
+  const n = rows.length, o = { n, w: rows.filter(r => r.win).length }; if (!n) return o;
+  for (const k in GS) o[k] = sum(rows.map(r => r[k])) / n;
+  const t = k => o[k] * n; o.fgp = t('fga') ? t('fgm') / t('fga') : null; o.fg3p = t('fg3a') ? t('fg3m') / t('fg3a') : null; o.ftp = t('fta') ? t('ftm') / t('fta') : null;
+  const a = 2 * (t('fga') + .44 * t('fta')); o.ts = a ? t('pts') / a : null; o.efg = t('fga') ? (t('fgm') + .5 * t('fg3m')) / t('fga') : null; o.td = rows.filter(r => r.dbl >= 3).length; o.dd = rows.filter(r => r.dbl >= 2).length;
+  return o;
+}
+const RATES = { fgp: ['FG%', 'Field goal %'], fg3p: ['3P%', 'Three-point %'], ftp: ['FT%', 'Free throw %'], ts: ['TS%', 'True shooting'], efg: ['eFG%', 'Effective field goal %'] };
+const gfmt = (k, v) => RATES[k] ? pc(v) : k === 'pm' ? sg(v) : f1(v);
+const glab = k => (GS[k] || RATES[k] || [D.S[k]?.l || k])[0], gname = k => (GS[k] || RATES[k] || [0, D.S[k]?.n || k])[1];
+
+/* what each defense gives up to a position, per game */
+function dvp(L, days) {
+  const key = 'dvp' + (days || ''); if (L[key]) return L[key]; const o = {}, from = days ? dstr(dnum(D.through) - days) : '';
+  for (const t of D.teams) o[t.ab] = { G: {}, F: {}, C: {} };
+  const gms = {}; for (const g of L.games) if (g.date >= from && g.type !== 'P') { gms[g.h] = (gms[g.h] || 0) + 1; gms[g.a] = (gms[g.a] || 0) + 1; }
+  for (const r of allRows(L)) { const p = D.P.get(r.pid); if (!p || r.g.date < from || !o[r.opp]) continue; const b = o[r.opp][p.pos]; for (const k of DVK) b[k] = (b[k] || 0) + r[k]; }
+  for (const t in o) for (const q of 'GFC') for (const k of DVK) o[t][q][k] = (o[t][q][k] || 0) / (gms[t] || 1);
+  o.rank = (t, q, k) => D.teams.filter(x => o[x.ab][q][k] > o[t][q][k] + 1e-9).length + 1; // 1 = gives up the most
+  return L[key] = o;
+}
+const DVK = ['pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'pra'];
+const nextGame = (ab, from = nowDate()) => D.schedule.find(g => g.hs == null && g.date >= from && (g.h === ab || g.a === ab));
+const nowDate = () => { const t = today(), n = dstr(dnum(D.through) + 1); return t > n && D.schedule.some(g => g.date >= t) ? t : n; };
+
+/* ---------- past seasons */
+const loadHist = () => load('history.json', h => {
+  const ix = Object.fromEntries(h.cols.map((c, i) => [c, i])); h.by = new Map(); h.ix = ix;
+  h.rows = h.rows.map(r => { const o = {}; h.cols.forEach((c, i) => o[c] = r[i] ?? null); o.reb = o.reb ?? (o.oreb == null && o.dreb == null ? null : o.oreb + o.dreb); return o; });
+  for (const r of h.rows) { if (!h.by.has(r.id)) h.by.set(r.id, []); h.by.get(r.id).push(r); }
+  h.fn = Object.entries(h.names).map(([id, n]) => ({ id: +id, name: n, f: fold(n), w: sum((h.by.get(+id) || []).filter(r => r.type === 'R').map(r => r.pts)) }));
+  D.hist = h; return h;
+});
+const HT = ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'min', 'pm'];
+function histTotals(R, T = {}) { // career sums; each stat keeps the games it was recorded in, so one season without rebounds does not drag the average down
+  T._g = {}; for (const c of [...HT, 'gp']) { const A = R.filter(r => r[c] != null); T[c] = A.length ? sum(A.map(r => r[c])) : null; T._g[c] = sum(A.map(r => r.gp || 0)); }
+  T._p = {}; for (const [k, m, a] of [['fgp', 'fgm', 'fga'], ['fg3p', 'fg3m', 'fg3a'], ['ftp', 'ftm', 'fta']]) { const A = R.filter(r => r[m] != null && r[a] != null); T._p[k] = [sum(A.map(r => r[m])), sum(A.map(r => r[a]))]; }
+  return T;
+}
+function hval(r, k) { if (r._p?.[k]) return r._p[k][1] ? r._p[k][0] / r._p[k][1] : null; if (HT.includes(k)) return r.gp && r[k] != null ? r[k] / (r._g?.[k] || r.gp) : null; if (k === 'fgp') return r.fga ? r.fgm / r.fga : null; if (k === 'fg3p') return r.fg3a ? r.fg3m / r.fg3a : null; if (k === 'ftp') return r.fta ? r.ftm / r.fta : null; if (k === 'nrtg') return r.ortg == null ? null : r.ortg - r.drtg; if (k === 'pra') return r.reb == null ? null : (r.pts + r.reb + r.ast) / r.gp; if (k === 'stocks') return r.stl == null ? null : (r.stl + r.blk) / r.gp; if (k === 'efg') return r.fga ? (r.fgm + .5 * r.fg3m) / r.fga : null; return r[k]; }
+const HK = ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m', 'fg3a', 'fgp', 'fg3p', 'ftp', 'ts', 'efg', 'usg', 'astp', 'rebp', 'ortg', 'drtg', 'nrtg', 'bpm', 'war', 'pie', 'pra', 'stocks', 'fga', 'fta', 'ftm', 'fgm', 'oreb', 'dreb', 'pm', 'pf'];
+const curHist = p => { const o = { id: p.id, season: D.season, type: 'R', team: p.team, gp: p.gp, w: p.w, min: p.min, age: p.age, cur: 1 }; for (const k of [...HT, 'ts', 'usg', 'astp', 'rebp', 'ortg', 'drtg', 'pie', 'bpm', 'war']) if (D.S[k]) o[k] = p.s[D.S[k].i]; return o; };
+const seasonsOf = id => { const a = (D.hist?.by.get(id) || []).slice(); const p = D.P.get(id); if (p) a.push(curHist(p)); return a; };
+function hfmt(k, v) { return D.S[k] ? fmt(k, v) : f1(v); }
+
+/* ---------- big single games of every season since 1996-97, for all-time questions */
+const loadBig = () => load('big.json', b => {
+  const C = ['fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm']; b.all = b.rows.map(r => {
+    const d = String(r[2]), o = { pid: r[0], g: { y: r[1], date: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`, type: r[3] ? 'P' : 'R', id: null }, team: r[4], opp: r[5], home: !!r[6], win: !!r[7], min: r[8], rest: 9, st: null }; C.forEach((c, i) => o[c] = r[9 + i]);
+    if (r[23]) { // before 1996-97: from Basketball-Reference box scores, where a stat can be missing (null) and stays missing
+      const add = (...v) => v.some(x => x == null) ? null : v.reduce((a, b) => a + b, 0); o.old = true; o.pts = r[25]; o.reb = r[24]; o.pra = add(o.pts, o.reb, o.ast); o.pr = add(o.pts, o.reb); o.pa = add(o.pts, o.ast); o.ra = add(o.reb, o.ast); o.stocks = add(o.stl, o.blk); o.fp = null; o.dbl = [o.pts, o.reb, o.ast, o.stl, o.blk].filter(x => x >= 10).length; return o; }
+    o.pts = 2 * o.fgm + o.fg3m + o.ftm; o.reb = o.oreb + o.dreb; o.pra = o.pts + o.reb + o.ast; o.pr = o.pts + o.reb; o.pa = o.pts + o.ast; o.ra = o.reb + o.ast; o.stocks = o.stl + o.blk; o.fp = o.pts + 1.2 * o.reb + 1.5 * o.ast + 3 * o.stocks - o.tov; o.dbl = [o.pts, o.reb, o.ast, o.stl, o.blk].filter(x => x >= 10).length; return o; });
+  D.big = b; return b;
+});
+/* ---------- projections (built each day by the data refresh) */
+const PJK = ['pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'tov'], PJF = { matchup: 'Matchup', pace: 'Pace', shots: 'Shot defense', out: 'Teammates out', mins: 'Minutes' };
+const slateDate = () => { const ds = Object.keys(D.proj?.slates || {}).sort(), n = nowDate(); return ds.find(d => d >= n) || ds.at(-1); };
+const PROJ_ON = false; // projections are switched off for now; the data is still built
+function projOf(pid, date = slateDate()) {
+  const r = (D.proj?.slates[date] || []).find(x => x[0] === pid); if (!r) return null; const o = { pid, date, team: r[1], opp: r[2], home: !!r[3], min: r[4], outs: r[5], b2b: !!r[6], s: {} };
+  PJK.forEach((k, i) => { const a = r[8].slice(i * 7, i * 7 + 7); o.s[k] = { v: a[0], sd: a[1], f: Object.fromEntries(D.proj.factors.map((n, j) => [n, a[2 + j]])) }; });
+  o.s.pra = { v: o.s.pts.v + o.s.reb.v + o.s.ast.v, sd: r[7], f: Object.fromEntries(D.proj.factors.map(n => [n, o.s.pts.f[n] + o.s.reb.f[n] + o.s.ast.f[n]])) }; return o;
+}
+function overProb(k, mean, sd, line) { // chance of finishing over a line; counts of rare events use a Poisson, the rest a bell curve, then pulled toward 50% as the backtest showed it ran hot
+  let p; if (['fg3m', 'stl', 'blk', 'tov'].includes(k)) { let c = 0, t = Math.exp(-mean); for (let i = 0; i <= Math.floor(line); i++) { c += t; t *= mean / (i + 1); } p = 1 - c; }
+  else { const z = (mean - line) / Math.max(sd || Math.sqrt(mean) + 1, .8), e = x => { const t = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }; p = .5 * (1 + e(z / Math.SQRT2)); }
+  return clamp(.5 + .8 * (p - .5) - .02, .02, .98);
+}
+const lineKey = (d, pid, k) => `${d}|${pid}|${k}`, getLines = () => store.get('lines', {}), setLine = (d, pid, k, v) => { const L = getLines(); if (v == null || isNaN(v)) delete L[lineKey(d, pid, k)]; else L[lineKey(d, pid, k)] = v; for (const x in L) if (x.slice(0, 10) < dstr(dnum(today()) - 3)) delete L[x]; store.set('lines', L); };
+/* ---------- shots */
+const loadShots = y => load(`shots-${y}.json`, s => { D.shots[y] = s; return s; });
+function decode(v) { const c = v & 3, n = v >> 2; return { x: Math.floor(n / 500) - 250, y: n % 500 - 52, m: c & 1, three: (c & 2) > 0 }; }
+const ZN = { rim: 'At the rim', paint: 'Paint', mid: 'Mid-range', c3: 'Corner 3', ab3: 'Above the break 3' };
+const zoneOf = s => { const d = Math.hypot(s.x, s.y); return s.three ? (s.y <= 92.5 ? 'c3' : 'ab3') : d <= 40 ? 'rim' : Math.abs(s.x) <= 80 && s.y <= 142 ? 'paint' : 'mid'; };
+function leagueZones(y) { const S = D.shots[y]; if (S.lz) return S.lz; const z = {}; for (const p in S.players) for (const g of S.players[p]) for (let i = 1; i < g.length; i++) { const s = decode(g[i]), k = zoneOf(s); (z[k] ??= [0, 0])[1]++; z[k][0] += s.m; } return S.lz = z; }
+
+/* ---------- lookalikes: distance between percentile profiles */
+const SIM = ['pts', 'reb', 'ast', 'stl', 'blk', 'fg3a', 'fg3p', 'ts', 'usg', 'astp', 'orebp', 'drebp', 'ftr', 'rimf', 'midf', 'ab3f', 'touch', 'drv', 'uast', 'cont', 'defl', 'postch'];
+function similar(p, n = 6) {
+  const v = q => SIM.map(k => pctOf(k, val(q, k, 'p36'), 'p36') ?? 50), a = v(p);
+  return D.players.filter(q => q !== p && isReg(q)).map(q => { const b = v(q); return { p: q, s: Math.round(100 - Math.sqrt(sum(a.map((x, i) => (x - b[i]) ** 2)) / a.length) * 1.25) }; }).sort((x, y) => y.s - x.s).slice(0, n);
+}
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nba.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('nba.' + k, JSON.stringify(v)); } catch { } } };
+const THEMES = ['auto', 'light', 'dark'];
+function setTheme(t) { if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; const b = document.getElementById('thm'); if (b) { b.textContent = { auto: 'Auto', light: 'Light', dark: 'Dark' }[t]; b.setAttribute('aria-label', `Color theme: ${t}. Tap to change.`); } }
+const gameRows = (L, gi) => (L.byG ??= (() => { const m = new Map(); for (const r of allRows(L)) { let a = m.get(r.gi); if (!a) m.set(r.gi, a = []); a.push(r); } return m; })()).get(gi) || [];
