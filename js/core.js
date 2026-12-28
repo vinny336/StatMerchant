@@ -25,6 +25,13 @@ async function loadCore(onBytes) {
   c.teams.forEach(t => D.T[t.ab] = t);
   D.players = c.players.map(r => { const p = {}; c.bio.forEach((k, i) => p[k] = r[i]); p.s = r.slice(c.bio.length); p.f = fold(p.name); return p; });
   D.players.forEach(p => D.P.set(p.id, p));
+  { const O = D.S.orapm, F = D.S.drapm; if (O && F && !D.S.tnet) { // net points: the site's own estimate of points added above an average player, from RAPM and possessions played
+      const src = 'Stat Merchant’s own estimate, built from this site’s adjusted plus-minus (RAPM) times the possessions he has played. It is the same idea as ESPN’s Net Points, but ESPN’s model is their own and is not open data, so these numbers will differ from theirs.';
+      const add = (k, l, n, desc) => { const s = { k, l, n, g: 'Impact', t: 'r', d: 1, good: 1, q: null, desc, i: D.stats.length }; D.stats.push(s); D.S[k] = s; };
+      add('tnet', 'tNET', 'Net points (estimate)', 'Total points added above an average player this season, offense plus defense. ' + src);
+      add('onet', 'oNET', 'Offensive net points (estimate)', 'Points added above an average player on offense this season. ' + src);
+      add('dnet', 'dNET', 'Defensive net points (estimate)', 'Points saved above an average player on defense this season, so higher is better. ' + src);
+      for (const p of D.players) { const o = p.s[O.i], d = p.s[F.i], ps = p.poss, a = o != null && ps ? o * ps / 100 : null, b = d != null && ps ? d * ps / 100 : null; p.s[D.S.onet.i] = a; p.s[D.S.dnet.i] = b; p.s[D.S.tnet.i] = a != null && b != null ? a + b : null; } } }
   D.schedule = c.schedule.map(g => ({ id: g[0], date: g[1], h: g[2], a: g[3], hs: g[4], as: g[5], time: g[6], cup: g[7] === 'C' }));
   D.inj = new Map(c.injuries.filter(i => i[0]).map(i => [i[0], { status: i[3], why: i[4], date: i[5], at: i[6] }]));
   D.groups = [...new Set(c.stats.map(s => s.g))];
@@ -60,7 +67,7 @@ function fmt(k, v, m = 'g') {
   if (s.t === 'p') return k === 'sqx' ? sg(v * 100) : pc(v);
   if (s.t === 'c') return v.toFixed(s.d);
   const d = s.t === 't' && m === 'tot' ? (Number.isInteger(v) ? 0 : 1) : s.d || 1;
-  return ['pm', 'nrtg', 'bpm', 'obpm', 'dbpm', 'rapm', 'orapm', 'drapm', 'lev'].includes(k) ? sg(v, d) : v.toFixed(d);
+  return ['pm', 'nrtg', 'bpm', 'obpm', 'dbpm', 'rapm', 'orapm', 'drapm', 'lev', 'tnet', 'onet', 'dnet'].includes(k) ? sg(v, d) : v.toFixed(d);
 }
 const teamGames = () => D._tg ??= Math.max(...D.teams.map(t => t.gp));
 const isReg = p => p.min / p.gp >= 12 && p.gp >= teamGames() * .3;
