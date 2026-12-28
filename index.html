@@ -250,6 +250,20 @@ h2{position:relative}#view>.w>section>h2:first-child::after,#view>.w>section>.ro
 @media(max-width:700px){.hero .w{display:flex!important;flex-direction:column}.hero .w>div:first-child{display:contents}.hero .w>div:last-child{order:3;width:100%}.hero h1{order:1}.hero h1+p{order:2}.hero .ask{order:2}.hero .fresh{order:4}.hero .chips{order:5}.hero .w{gap:14px}}
 html.nomo *,html.nomo *::before,html.nomo *::after{animation:none!important;transition:none!important}html.nomo .hero svg g[fill=none]>*{stroke-dashoffset:0!important;fill-opacity:1!important}html.nomo .hero svg .shot{opacity:1!important}html.nomo #view>.w>section>h2::after,html.nomo #view>.w>section>.row h2::after{transform:none!important}
 html.nomo .tick div{padding-left:16px}
+.gm{background:var(--card)!important;border:1px solid var(--edge)!important;border-left:4px solid var(--ink)!important;box-shadow:none!important;padding:11px 14px!important}
+.gm:hover{border-color:var(--hot)!important;border-left-color:var(--hot)!important}
+.gm div span:last-child{font:800 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;min-width:38px;text-align:right}
+.gm div:not(.lo) span:last-child{color:var(--ink)}
+.gm div.lo span:last-child{font-weight:700;opacity:.7}
+#ans .figs{background:var(--nav);border-bottom:3px solid #e4571b;padding:16px 18px;gap:14px 30px;margin:16px 0 4px}
+#ans .figs .fig b{color:#ffc46b;font-size:38px}
+#ans .figs .fig span{color:#fff}
+#ans .figs .fig small{color:#c9d1e0;opacity:1}
+#ans .figs .fig:first-child b{color:#fff}
+tbody tr:hover td{background-image:linear-gradient(light-dark(#0000000d,#ffffff12),light-dark(#0000000d,#ffffff12))}
+.ph .fig b{text-shadow:0 2px 0 #0000002e}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 40%,#ffffff24 50%,#fff0 60%);transform:translateX(-100%);animation:sheen 1.4s .25s ease-out 1 forwards;pointer-events:none}
+@keyframes sheen{to{transform:translateX(100%)}}
 #view>.w>section i[style*="width"],#view>.w>section u[style*="width"]{transition:width .8s cubic-bezier(.2,.8,.2,1) .12s}
 html:not(.nomo) #view>.w>section:not(.in) i[style*="width"],html:not(.nomo) #view>.w>section:not(.in) u[style*="width"]{width:0!important}
 #view.vin{animation:vin .28s ease-out}
@@ -264,7 +278,7 @@ html:not(.nomo) #view>.w>section:not(.in) i[style*="width"],html:not(.nomo) #vie
 <noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:18px/1.5 sans-serif"><h1>Stat Merchant</h1><p>Stat Merchant (statmerchant.net) is a free, searchable NBA stat database. Ask for any NBA stat in plain English and get player game logs, percentiles, hit rates, shot charts, team rankings and all-time records back to 1949-50. Stats update every day. The site needs JavaScript turned on.</p></div></noscript><main id="view"><div class="hero"><div class="w"><div><p class="eyb">Stat Merchant</p><h1>Ask for any NBA stat</h1><p id="boot">Loading this season’s numbers…</p></div><div></div></div></div></main>
 <button id="totop" aria-label="Back to top" data-tip="Back to top">↑</button><footer><div class="w"><p style="margin:0 0 10px"><a href="/players/">All players A to Z</a> &nbsp;·&nbsp; <a href="/teams/">All 30 teams</a></p><p class="fbr"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span><em>Every stat, in stock.</em></p><p id="asof"></p><p>Data: <a href="https://github.com/sportsdataverse/hoopR-nba-stats-data">sportsdataverse hoopR</a> (CC BY 4.0), compiled from NBA.com and ESPN box scores, play-by-play, tracking and injury reports. Seasons before 1996-97 come from Basketball-Reference data in two public collections: season totals from <a href="https://github.com/sumitrodatta/bball-reference-datasets">Sumitro Datta’s datasets</a>, and playoffs and big games from the box scores in <a href="https://github.com/royan963/nba-site-remade">royan963’s NBA history project</a>. Not affiliated with the NBA.</p></div></footer>
 <div id="tip" hidden></div>
-<script src="js/core.js?v=1798485706"></script><script src="js/ask.js?v=1798485706"></script><script src="js/ui.js?v=1798485706"></script><script src="js/views.js?v=1798485706"></script>
+<script src="js/core.js?v=1798486287"></script><script src="js/ask.js?v=1798486287"></script><script src="js/ui.js?v=1798486287"></script><script src="js/views.js?v=1798486287"></script>
 <script>(function k(){if(typeof D==='undefined'||!D.schedule||!D.T){return setTimeout(k,300)}if(document.querySelector('.tick'))return;var d=D.through,G=D.schedule.filter(function(g){return g.date===d&&g.hs!=null});var h=G.map(function(g){var w=g.hs>g.as;return '<a tabindex="-1" href="#g-'+g.id+'">'+(w?g.h:g.a)+' '+Math.max(g.hs,g.as)+'<b>/</b>'+(w?g.a:g.h)+' '+Math.min(g.hs,g.as)+'</a>'}).join('');var t=document.createElement('div');t.className='tick';t.setAttribute('aria-hidden','true');t.innerHTML='<div>'+h+h+'</div>';var hd=document.querySelector('header');if(hd)hd.after(t)})()</script><script>(function(){
 var OS=matchMedia('(prefers-reduced-motion:reduce)').matches,pref=null;try{pref=localStorage.getItem('sm-motion')}catch(e){}
 var RM=pref==='off'||(OS&&pref!=='on');document.documentElement.classList.toggle('nomo',RM);
