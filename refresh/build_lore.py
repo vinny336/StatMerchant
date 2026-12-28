@@ -90,6 +90,16 @@ RR=[(w/(w+l),y,t,w,l) for (y,t),(w,l) in REC.items() if w+l>=50]
 for k,ti,rev in (('best','Best regular-season records',True),('worst','Worst regular-season records',False)):
     A=sorted(RR,key=lambda x:(-x[0] if rev else x[0],x[1]))[:20]
     out[k]={'title':ti,'kicker':f'By winning percentage, {szn(1950)} to {szn(LAST)}','cols':['Team','Season','Record','Win %'],'rows':[[nm(t,y),szn(y),f'{w}-{l}',f'{p:.3f}'.lstrip('0')] for p,y,t,w,l in A],'note':'Seasons of at least 50 games. A few early-1950s records include a tiebreaker game that the source files count with the regular season.'}
+# every team's record in every season, keyed by today's franchise code, and all-time head-to-head by franchise
+rec=defaultdict(dict)
+for (y,t),(w,l) in REC.items(): rec[int(y)][FR.get(t,t)]=[w,l,nm(t,y)]
+out['rec']={str(y):v for y,v in sorted(rec.items())}
+H=defaultdict(lambda:[0,0,0,0])
+for g in df.itertuples():
+    a,b=FR.get(g.w,g.w),FR.get(g.l,g.l)
+    if a==b: continue
+    k='|'.join(sorted((a,b))); i=(0 if a<b else 1)+(2 if g.po else 0); H[k][i]+=1
+out['h2h']=dict(H)
 out['through']=szn(LAST)
 json.dump(out,open(f'{SITE}/lore.json','w'),separators=(',',':'),ensure_ascii=False)
 import os; print(os.path.getsize(f'{SITE}/lore.json'))
