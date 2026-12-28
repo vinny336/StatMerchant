@@ -1,6 +1,6 @@
 /* Shared interface pieces: tables, percentile bars, charts, court, ask bar, pickers. */
 const TB = []; // live tables, so headers can sort and buttons can export
-const wowyBlock = b => { const A = D.P.get(b.a), B = D.P.get(b.b), la = A.name.split(' ').at(-1), lb = B.name.split(' ').at(-1), who = (p, on, l) => `<span class="wj${on ? '' : ' off'}">${avatar(p)}<b>${esc(l)}</b>${on ? '' : '<i>OFF</i>'}</span>`, dl = (v, base, goodUp) => v == null ? '' : `<small class="${(v - base) * (goodUp ? 1 : -1) >= 0 ? 'gd' : 'bd'}">${sg(v - base)}</small>`, f = v => v == null ? '–' : v.toFixed(1), pc3 = v => v == null ? '–' : (v * 100).toFixed(1) + '%';
+const wowyBlock = b => { const A = D.P.get(b.a), B = D.P.get(b.b), last = p => p.name.replace(/ (Jr\.?|Sr\.?|II|III|IV)$/, '').split(' ').at(-1), la = last(A), lb = last(B), who = (p, on, l) => `<span class="wj${on ? '' : ' off'}" title="${esc(p.name)}">${avatar(p)}<b>${esc(l)}</b>${on ? '' : '<i>OFF</i>'}</span>`, dl = (v, base, goodUp) => v == null ? '' : `<small class="${(v - base) * (goodUp ? 1 : -1) >= 0 ? 'gd' : 'bd'}">${sg(v - base)}</small>`, f = v => v == null ? '–' : v.toFixed(1), pc3 = v => v == null ? '–' : (v * 100).toFixed(1) + '%';
   return `<div class="wow" role="table" aria-label="With or without: ${esc(A.name)} and ${esc(B.name)}"><div class="wr wh0" role="row"><span role="columnheader">Lineup</span><span role="columnheader">MIN</span><span role="columnheader">OFF</span><span role="columnheader">DEF</span><span role="columnheader">NET</span></div>${b.rows.map(r => `<div class="wr${r.min < 100 ? ' sm' : ''}" role="row"><span class="wl" role="cell">${who(A, r.a, la)}${who(B, r.b, lb)}</span><span role="cell"><b>${r.min.toLocaleString('en-US')}</b>${r.min < 100 ? '<small>small sample</small>' : '<small>3P%</small>'}</span><span role="cell"><b>${f(r.off)}</b>${dl(r.off, b.to, 1)}<small>${pc3(r.p3)}</small></span><span role="cell"><b>${f(r.def)}</b>${dl(r.def, b.td, 0)}<small>${pc3(r.o3)}</small></span><span role="cell" class="wn ${r.net == null ? '' : r.net >= 0 ? 'pos' : 'neg'}"><b>${r.net == null ? '–' : sg(r.net)}</b></span></div>`).join('')}</div>`; };
 const podium = b => { // top three of a ranked player table, drawn as a podium above it
   try { const R = b.rows; if (b.cols[0] !== '#' || R.length < 5 || [0, 1, 2].some(i => R[i][0] !== i + 1 || !R[i][1]?.p)) return ''; const j = R[0].findIndex((c, i) => i > 1 && c && typeof c === 'object' && c.b); if (j < 0) return ''; const lab = typeof b.cols[j] === 'string' ? b.cols[j] : b.cols[j]?.l || '';
@@ -27,15 +27,167 @@ async function exportTable(t, file, btn) {
 /* tooltips */
 { const tip = $('#tip'); const show = e => { const t = e.target.closest?.('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.textContent = t.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(), b = t.getBoundingClientRect(), x = e.clientX ?? b.x + b.width / 2, y = e.clientY ?? b.y; tip.style.left = clamp(x - r.width / 2, 8, innerWidth - r.width - 8) + 'px'; tip.style.top = (y - r.height - 14 < 8 ? y + 18 : y - r.height - 14) + 'px'; }; document.addEventListener('pointermove', show); document.addEventListener('pointerdown', show); document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (t && e.target.matches(':focus-visible')) show({ target: t }); else tip.hidden = true; }); document.addEventListener('scroll', () => tip.hidden = true, true); }
 
-/* drawn badge in team colours: initials and jersey number. No photographs. */
+// Keep the fallback visible until the browser has a usable image.
+const teamLogo = (t, size) => t?.id ? `<img class="team-logo" loading="lazy" width="${size}" height="${size}" alt="" src="https://cdn.nba.com/logos/nba/${t.id}/global/L/logo.svg" onload="this.classList.add('ready')" onerror="this.remove()">` : '';
+const teamBadge = (t, ab = t.ab) => `<span class="tb" style="background:${t?.c1 || '#888'};color:${inkOn(t?.c1 || '#888')}">${esc(ab)}${teamLogo(t, 24)}</span>`;
+
 const JERSEY = 'M19 3c2 7 20 7 22 0l11 4c-2 8-2 15 3 20v33H4V27c5-5 5-12 3-20z';
-const avatar = (p, big) => { // a drawn jersey in team colours with his number: no photographs or likenesses
+// Site-generated history IDs can change. Key verified NBA matches by name.
+const classicPhotos = new Map(Object.entries({
+  "Tiny Archibald": 76054,
+  "Kareem Abdul-Jabbar": 76003,
+  "Paul Arizin": 76056,
+  "Rick Barry": 600013,
+  "Elgin Baylor": 76127,
+  "Dave Bing": 76166,
+  "Larry Bird": 1449,
+  "Wilt Chamberlain": 76375,
+  "Bob Cousy": 600003,
+  "Dave Cowens": 76462,
+  "Billy Cunningham": 76487,
+  "Adrian Dantley": 76504,
+  "Dave DeBusschere": 76545,
+  "Julius Erving": 76681,
+  "Walt Frazier": 76750,
+  "George Gervin": 76804,
+  "Artis Gilmore": 600014,
+  "Hal Greer": 76882,
+  "John Havlicek": 76970,
+  "Connie Hawkins": 76972,
+  "Elvin Hayes": 76979,
+  "Magic Johnson": 77142,
+  "Sam Jones": 77196,
+  "Bernard King": 77264,
+  "Jerry Lucas": 77418,
+  "Ed Macauley": 77429,
+  "Moses Malone": 77449,
+  "Pete Maravich": 77459,
+  "Bob McAdoo": 77498,
+  "Kevin McHale": 1450,
+  "George Mikan": 600012,
+  "Earl Monroe": 600006,
+  "Bob Pettit": 77847,
+  "Willis Reed": 77929,
+  "Oscar Robertson": 600015,
+  "Bill Russell": 78049,
+  "Dolph Schayes": 78076,
+  "Bill Sharman": 78126,
+  "Isiah Thomas": 78318,
+  "Nate Thurmond": 600001,
+  "Wes Unseld": 78392,
+  "Bill Walton": 78450,
+  "Jerry West": 78497,
+  "James Worthy": 1460
+}));
+// The NBA serves a silhouette with HTTP 200 for many retired players.
+// Only request historical portraits found in the CDN coverage check.
+const historicalPhotos = new Set([
+  15, 17, 23, 45, 53, 56, 57, 70, 87, 89, 93, 98, 105, 107, 120,
+  124, 133, 134, 136, 147, 164, 165, 183, 185, 193, 204, 208, 209, 210, 219,
+  224, 247, 248, 252, 255, 258, 275, 281, 297, 302, 304, 305, 324, 330, 353,
+  358, 371, 383, 389, 393, 397, 406, 422, 428, 431, 445, 448, 468, 672, 682,
+  686, 688, 689, 693, 695, 696, 697, 699, 702, 708, 722, 731, 739, 754, 757,
+  762, 764, 765, 782, 787, 891, 893, 901, 904, 905, 915, 922, 934, 937, 947,
+  948, 949, 950, 951, 952, 953, 954, 955, 956, 959, 977, 978, 980, 1005, 1112,
+  1122, 1477, 1495, 1496, 1497, 1498, 1501, 1502, 1503, 1504, 1507, 1510, 1515, 1531, 1539,
+  1548, 1563, 1607, 1630, 1710, 1711, 1713, 1715, 1717, 1718, 1719, 1721, 1722, 1725, 1727,
+  1731, 1737, 1739, 1742, 1747, 1749, 1802, 1863, 1882, 1883, 1884, 1887, 1889, 1891, 1897,
+  1899, 1903, 1921, 1938, 2030, 2032, 2034, 2037, 2045, 2199, 2200, 2201, 2207, 2210, 2211,
+  2216, 2223, 2224, 2225, 2240, 2250, 2257, 2365, 2397, 2399, 2400, 2401, 2403, 2405, 2406,
+  2410, 2411, 2412, 2419, 2420, 2422, 2427, 2440, 2446, 2449, 2470, 2546, 2547, 2548, 2549,
+  2550, 2551, 2555, 2561, 2563, 2564, 2570, 2571, 2572, 2574, 2581, 2585, 2588, 2590, 2592,
+  2594, 2605, 2617, 2694, 2730, 2731, 2732, 2733, 2734, 2735, 2736, 2738, 2743, 2744, 2746,
+  2747, 2748, 2749, 2754, 2755, 2756, 2757, 2760, 2763, 2772, 2804, 2853, 2863, 101106, 101107,
+  101108, 101109, 101110, 101111, 101112, 101114, 101122, 101123, 101127, 101129, 101133, 101135, 101138, 101139, 101141,
+  101145, 101150, 101161, 101162, 101179, 101181, 101187, 101198, 101223, 101235, 101236, 101249, 200081, 200745, 200746,
+  200751, 200752, 200755, 200756, 200757, 200760, 200762, 200765, 200768, 200770, 200771, 200779, 200782, 200793, 200794,
+  200797, 200811, 200821, 200826, 201145, 201146, 201147, 201148, 201149, 201150, 201152, 201155, 201156, 201158, 201160,
+  201162, 201163, 201164, 201166, 201167, 201168, 201171, 201177, 201188, 201196, 201202, 201228, 201229, 201281, 201563,
+  201564, 201565, 201566, 201567, 201568, 201569, 201571, 201573, 201574, 201575, 201577, 201578, 201579, 201580, 201581,
+  201582, 201583, 201584, 201585, 201586, 201587, 201588, 201589, 201593, 201596, 201600, 201601, 201603, 201604, 201609,
+  201619, 201627, 201628, 201858, 201880, 201933, 201936, 201937, 201941, 201943, 201945, 201946, 201948, 201949, 201951,
+  201952, 201954, 201956, 201959, 201960, 201961, 201962, 201965, 201967, 201969, 201971, 201973, 201975, 201976, 201977,
+  201978, 201980, 201988, 202066, 202068, 202083, 202087, 202130, 202322, 202323, 202324, 202325, 202326, 202327, 202328,
+  202329, 202330, 202332, 202334, 202335, 202336, 202337, 202338, 202339, 202340, 202341, 202343, 202344, 202347, 202348,
+  202349, 202353, 202355, 202357, 202360, 202362, 202379, 202388, 202389, 202390, 202391, 202397, 202399, 202407, 202419,
+  202498, 202620, 202682, 202683, 202684, 202685, 202687, 202688, 202689, 202690, 202692, 202693, 202694, 202697, 202700,
+  202702, 202703, 202704, 202705, 202708, 202709, 202710, 202711, 202712, 202713, 202714, 202718, 202719, 202720, 202721,
+  202722, 202725, 202726, 202728, 202730, 202732, 202734, 202738, 202779, 202810, 202874, 202918, 202933, 202951, 202954,
+  203077, 203078, 203079, 203080, 203082, 203085, 203086, 203087, 203088, 203089, 203090, 203092, 203093, 203094, 203095,
+  203096, 203098, 203099, 203100, 203101, 203103, 203105, 203107, 203109, 203111, 203112, 203113, 203115, 203118, 203120,
+  203121, 203122, 203123, 203124, 203128, 203130, 203133, 203135, 203138, 203141, 203142, 203143, 203145, 203146, 203148,
+  203156, 203186, 203187, 203199, 203200, 203210, 203263, 203268, 203315, 203382, 203457, 203458, 203459, 203460, 203461,
+  203462, 203463, 203464, 203467, 203469, 203473, 203474, 203475, 203476, 203477, 203481, 203482, 203485, 203487, 203488,
+  203489, 203490, 203492, 203493, 203496, 203498, 203499, 203502, 203503, 203504, 203505, 203506, 203508, 203510, 203511,
+  203512, 203515, 203516, 203518, 203519, 203521, 203524, 203526, 203527, 203530, 203546, 203552, 203564, 203569, 203580,
+  203584, 203585, 203590, 203613, 203648, 203658, 203687, 203705, 203710, 203798, 203810, 203893, 203894, 203895, 203898,
+  203900, 203901, 203902, 203906, 203909, 203910, 203912, 203913, 203914, 203915, 203917, 203918, 203919, 203920, 203921,
+  203922, 203923, 203925, 203926, 203928, 203930, 203933, 203934, 203939, 203940, 203943, 203946, 203948, 203949, 203950,
+  203951, 203953, 203956, 203957, 203960, 203961, 203962, 203963, 203966, 203967, 203995, 203996, 203998, 204001, 204002,
+  204014, 204020, 204022, 204025, 204028, 204037, 204038, 204060, 204066, 204067, 204098, 204179, 204222, 1626143, 1626144,
+  1626146, 1626147, 1626148, 1626149, 1626150, 1626151, 1626153, 1626154, 1626155, 1626156, 1626158, 1626159, 1626161, 1626163, 1626166,
+  1626169, 1626170, 1626173, 1626174, 1626175, 1626176, 1626177, 1626178, 1626179, 1626183, 1626184, 1626185, 1626187, 1626188, 1626191,
+  1626192, 1626195, 1626196, 1626199, 1626202, 1626203, 1626205, 1626208, 1626210, 1626214, 1626224, 1626242, 1626245, 1626246, 1626251,
+  1626253, 1626254, 1626257, 1626259, 1626262, 1626266, 1626273, 1626296, 1626643, 1626780, 1627098, 1627215, 1627362, 1627395, 1627732,
+  1627733, 1627735, 1627736, 1627737, 1627738, 1627740, 1627743, 1627744, 1627745, 1627746, 1627748, 1627753, 1627754, 1627755, 1627756,
+  1627757, 1627758, 1627760, 1627761, 1627762, 1627763, 1627767, 1627770, 1627771, 1627772, 1627773, 1627774, 1627775, 1627778, 1627779,
+  1627781, 1627782, 1627784, 1627785, 1627786, 1627787, 1627788, 1627789, 1627790, 1627791, 1627812, 1627814, 1627815, 1627816, 1627817,
+  1627819, 1627820, 1627821, 1627822, 1627823, 1627824, 1627834, 1627835, 1627846, 1627848, 1627849, 1627850, 1627851, 1627852, 1627853,
+  1627854, 1627855, 1627856, 1627858, 1627861, 1627863, 1627868, 1627875, 1627879, 1627883, 1627885, 1627982, 1627988, 1628021, 1628035,
+  1628070, 1628365, 1628366, 1628367, 1628371, 1628372, 1628373, 1628382, 1628383, 1628385, 1628387, 1628388, 1628390, 1628391, 1628393,
+  1628394, 1628395, 1628397, 1628399, 1628400, 1628402, 1628403, 1628405, 1628407, 1628408, 1628409, 1628410, 1628411, 1628412, 1628413,
+  1628414, 1628416, 1628417, 1628419, 1628420, 1628421, 1628422, 1628424, 1628425, 1628426, 1628427, 1628429, 1628430, 1628432, 1628439,
+  1628443, 1628444, 1628449, 1628450, 1628451, 1628455, 1628462, 1628463, 1628464, 1628467, 1628469, 1628470, 1628475, 1628476, 1628492,
+  1628493, 1628495, 1628499, 1628500, 1628502, 1628503, 1628504, 1628505, 1628506, 1628510, 1628513, 1628515, 1628518, 1628537, 1628539,
+  1628571, 1628578, 1628769, 1628778, 1628959, 1628961, 1628962, 1628966, 1628968, 1628971, 1628972, 1628977, 1628979, 1628980, 1628981,
+  1628982, 1628984, 1628985, 1628987, 1628988, 1628990, 1628993, 1628994, 1628995, 1628998, 1628999, 1629002, 1629003, 1629005, 1629007,
+  1629010, 1629015, 1629016, 1629017, 1629019, 1629022, 1629033, 1629034, 1629035, 1629044, 1629045, 1629052, 1629053, 1629055, 1629056,
+  1629058, 1629059, 1629061, 1629065, 1629066, 1629067, 1629076, 1629083, 1629093, 1629094, 1629098, 1629102, 1629103, 1629109, 1629116,
+  1629117, 1629118, 1629121, 1629122, 1629123, 1629126, 1629133, 1629134, 1629139, 1629140, 1629147, 1629150, 1629151, 1629152, 1629164,
+  1629168, 1629185, 1629203, 1629232, 1629234, 1629244, 1629308, 1629312, 1629346, 1629597, 1629598, 1629599, 1629602, 1629603, 1629604,
+  1629606, 1629607, 1629608, 1629610, 1629617, 1629619, 1629620, 1629621, 1629623, 1629625, 1629626, 1629629, 1629633, 1629634, 1629635,
+  1629641, 1629642, 1629643, 1629644, 1629647, 1629648, 1629649, 1629650, 1629653, 1629657, 1629658, 1629659, 1629662, 1629663, 1629665,
+  1629667, 1629668, 1629669, 1629670, 1629671, 1629672, 1629676, 1629677, 1629678, 1629681, 1629682, 1629683, 1629685, 1629686, 1629690,
+  1629712, 1629713, 1629714, 1629716, 1629717, 1629718, 1629719, 1629723, 1629724, 1629725, 1629726, 1629729, 1629730, 1629734, 1629735,
+  1629738, 1629739, 1629740, 1629741, 1629742, 1629743, 1629744, 1629745, 1629751, 1629752, 1629755, 1629760, 1629783, 1629788, 1629833,
+  1629875, 1629962, 1630165, 1630175, 1630176, 1630177, 1630179, 1630181, 1630184, 1630185, 1630186, 1630187, 1630189, 1630190, 1630195,
+  1630196, 1630197, 1630199, 1630201, 1630203, 1630204, 1630205, 1630206, 1630207, 1630209, 1630210, 1630211, 1630214, 1630215, 1630216,
+  1630218, 1630219, 1630221, 1630222, 1630223, 1630225, 1630227, 1630231, 1630233, 1630234, 1630235, 1630237, 1630238, 1630240, 1630243,
+  1630250, 1630253, 1630257, 1630259, 1630266, 1630267, 1630268, 1630270, 1630271, 1630273, 1630278, 1630283, 1630284, 1630285, 1630288,
+  1630296, 1630306, 1630322, 1630346, 1630466, 1630492, 1630525, 1630526, 1630527, 1630528, 1630531, 1630534, 1630535, 1630536, 1630537,
+  1630539, 1630541, 1630547, 1630548, 1630550, 1630553, 1630554, 1630555, 1630556, 1630561, 1630563, 1630564, 1630565, 1630574, 1630575,
+  1630580, 1630582, 1630585, 1630586, 1630587, 1630589, 1630593, 1630600, 1630602, 1630604, 1630605, 1630606, 1630608, 1630610, 1630612,
+  1630613, 1630618, 1630620, 1630621, 1630622, 1630623, 1630624, 1630625, 1630637, 1630639, 1630640, 1630641, 1630644, 1630647, 1630648,
+  1630649, 1630678, 1630679, 1630686, 1630688, 1630691, 1630693, 1630698, 1630699, 1630701, 1630758, 1630792, 1630811, 1630828, 1630846,
+  1630929, 1631093, 1631098, 1631100, 1631101, 1631102, 1631103, 1631109, 1631110, 1631111, 1631112, 1631113, 1631115, 1631116, 1631120,
+  1631132, 1631160, 1631167, 1631173, 1631174, 1631197, 1631205, 1631209, 1631210, 1631211, 1631213, 1631214, 1631216, 1631219, 1631220,
+  1631223, 1631232, 1631241, 1631243, 1631246, 1631247, 1631254, 1631257, 1631262, 1631298, 1631301, 1631303, 1631306, 1631309, 1631311,
+  1631320, 1631338, 1631351, 1631367, 1631376, 1631386, 1631451, 1631466, 1631495, 1641645, 1641720, 1641721, 1641725, 1641726, 1641727,
+  1641732, 1641733, 1641734, 1641735, 1641741, 1641745, 1641748, 1641749, 1641752, 1641753, 1641754, 1641755, 1641757, 1641766, 1641772,
+  1641774, 1641779, 1641787, 1641788, 1641789, 1641793, 1641794, 1641798, 1641801, 1641803, 1641806, 1641810, 1641813, 1641815, 1641816,
+  1641817, 1641847, 1641857, 1641877, 1641878, 1641879, 1641890, 1641926, 1641931, 1641936, 1641970, 1641998, 1642013, 1642024, 1642050,
+  1642265, 1642279, 1642280, 1642282, 1642354, 1642362, 1642364, 1642368, 1642385, 1642396, 1642399, 1642402, 1642422, 1642439, 1642443,
+  1642468, 1642490, 1642505, 1642530, 1642869, 1642884, 1642886, 1642917, 1642933, 1642935, 1642938, 1642939, 1642950, 1642951, 1642955,
+  1642967, 1643007, 1643016, 1643047, 1643060, 1643141, 1643158
+]);
+const avatar = (p, big) => {
   const t = D.T[p.team] || {}, a = (big ? t.c2 : t.c1) || '#777', b = (big ? t.c1 : t.c2) || '#bbb', ink = inkOn(a), w = p.name.replace(/ (Jr\.?|Sr\.?|II|III|IV)$/, '').split(' '), txt = p.num || (w[0][0] + (w.length > 1 ? w.at(-1)[0] : '')).toUpperCase(), fs = String(txt).length > 2 ? 17 : String(txt).length > 1 ? 24 : 28;
-  return `<svg class="jr${big ? ' big' : ''}" viewBox="0 0 60 62" aria-hidden="true"><path d="${JERSEY}" fill="${a}" stroke="${big ? inkOn(t.c1 || '#444') : '#00000040'}" stroke-width="${big ? 2.2 : 1.6}" stroke-linejoin="round"/><path d="M19 3c2 7 20 7 22 0M7 7c2 8 2 15-3 20M53 7c-2 8-2 15 3 20" fill="none" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/><path d="M4 53h52" stroke="${b}" stroke-width="3"/><text x="30" y="${fs > 24 ? 44 : 42}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${fs}" fill="${ink}">${esc(txt)}</text></svg>`;
+  const jersey = `<svg width="100%" height="100%" viewBox="0 0 60 62" aria-hidden="true"><path d="${JERSEY}" fill="${a}" stroke="${big ? inkOn(t.c1 || '#444') : '#00000040'}" stroke-width="${big ? 2.2 : 1.6}" stroke-linejoin="round"/><path d="M19 3c2 7 20 7 22 0M7 7c2 8 2 15-3 20M53 7c-2 8-2 15 3 20" fill="none" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/><path d="M4 53h52" stroke="${b}" stroke-width="3"/><text x="30" y="${fs > 24 ? 44 : 42}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${fs}" fill="${ink}">${esc(txt)}</text></svg>`;
+  const size = big ? 92 : 32;
+  const id = +p.id;
+  // The NBA image for Akins is a placeholder. ESPN has his Knicks portrait.
+  const src = id === 1643022 ? 'https://a.espncdn.com/i/headshots/nba/players/full/4683730.png'
+    : id > 0 && id < 9000000 ? `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png` : '';
+  const photo = src ? `<img loading="lazy" decoding="async" width="${size}" height="${size}" alt="" style="border-color:${t.c1 || '#777'}" src="${src}" onload="this.classList.add('ready')" onerror="this.remove()">` : '';
+  return `<span class="jr${big ? ' big' : ''}" aria-hidden="true">${jersey}${photo}</span>`;
 };
 const FRAN = { BAL: 'WAS', BLB: 'WAS', BUF: 'LAC', CAP: 'WAS', CHH: 'CHA', CHP: 'WAS', CHZ: 'WAS', CIN: 'SAC', FTW: 'DET', KCK: 'SAC', KCO: 'SAC', MLH: 'ATL', MNL: 'LAL', NJN: 'BKN', NYN: 'BKN', NOH: 'NOP', NOK: 'NOP', NOJ: 'UTA', PHO: 'PHX', PHW: 'GSW', ROC: 'SAC', SDC: 'LAC', SDR: 'HOU', SEA: 'OKC', SFW: 'GSW', STL: 'ATL', SYR: 'PHI', TRI: 'ATL', VAN: 'MEM', WSB: 'WAS', GOS: 'GSW', UTH: 'UTA', SAN: 'SAS', NOR: 'NOP', NYK: 'NYK', NJ: 'BKN', NY: 'NYK', GS: 'GSW', SA: 'SAS', NO: 'NOP', UTAH: 'UTA', WSH: 'WAS', BRK: 'BKN', CHO: 'CHA', PHL: 'PHI' };
 const legTeam = id => { const m = legTeam.c ||= new Map(); id = +id; if (m.has(id)) return m.get(id); const T = {}; for (const r of D.hist?.by?.get(id) || []) { const a = D.T[r.team] ? r.team : FRAN[r.team]; if (a && D.T[a]) T[a] = (T[a] || 0) + (r.gp || 1); } const t = Object.entries(T).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; if (D.hist) m.set(id, t); return t; }; // the franchise a retired player spent the most games with
-const legAv = (id, nm, big) => D.P.has(+id) ? avatar(D.P.get(+id), big) : avatar({ name: nm, team: legTeam(id) }, big);
+const legAv = (id, nm, big) => {
+  if (D.P.has(+id)) return avatar(D.P.get(+id), big);
+  const photoId = +id >= 9000000 ? classicPhotos.get(nm) : historicalPhotos.has(+id) ? +id : null;
+  return avatar({ id: photoId, name: nm, team: legTeam(id) }, big);
+};
 const SKILL = [['Scoring', ['pts']], ['Shooting', ['ts', 'fg3p']], ['Playmaking', ['astp', 'potast']], ['Rebounding', ['rebp']], ['Defense', ['stl', 'blk', 'drapm', 'defl']], ['Impact', ['bpm', 'rapm']]];
 const skillOf = p => SKILL.map(([n, ks]) => { const q = ks.map(k => pct(p, k)).filter(x => x != null); return q.length ? sum(q) / q.length : null; });
 function radar(ps, size = 250, LAB = SKILL.map(x => x[0]), of = skillOf) { // six axes as percentiles; one shape per player or team
@@ -74,7 +226,7 @@ function cmp(ids, ks, m = 'g') {
 const formDots = (ab, n = 10, big) => { const L = D.logs?.[D.season]; if (!L) return ''; const R = teamRows(L, ab).filter(r => r.g.type !== 'P').slice(-n); return `<span class="fm${big ? ' big' : ''}" role="img" aria-label="Last ${R.length}: ${R.map(r => r.pts > r.os ? 'W' : 'L').join(' ')}">${R.map(r => `<span class="fd ${r.pts > r.os ? 'won' : 'lost'}" data-tip="${r.pts > r.os ? 'Won' : 'Lost'} ${r.pts}-${r.os} against ${r.opp}, ${sd(r.g.date)}"></span>`).join('')}</span>`; };
 const leadLine = id => { const L = D.logs?.[D.season], G = L?.games.find(x => x.id === id); if (!G) return ''; const R = gameRows(L, G.i), top = t => R.filter(r => r.team === t).sort((a, b) => b.pts - a.pts)[0]; return [G.a, G.h].map(top).filter(Boolean).map(r => `${esc(pname(r.pid).replace(/^\S+ /, ''))} ${r.pts}`).join(', '); };
 const fillLeaders = () => $$('[data-gl]:empty').forEach(e => e.innerHTML = leadLine(e.dataset.gl));
-const gm = g => { const row = (t, s, o) => `<div class="${s != null && s < o ? 'lo' : ''}"><span class="tb" style="background:${D.T[t]?.c1 || '#888'};color:${inkOn(D.T[t]?.c1 || '#888')}">${esc(t)}</span><span>${esc(D.T[t]?.name || t)}</span><span>${s ?? (D.T[t] ? `${D.T[t].w}-${D.T[t].l}` : '')}</span></div>`; return `<a class="gm" href="#g-${g.id}">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}${g.hs != null ? `<small class="gl" data-gl="${g.id}">${leadLine(g.id)}</small>` : ''}<small>${g.hs != null ? 'Final' : g.time ? g.time + ' ET' : 'Time TBD'}${g._d ? ', ' + ld(g.date) : ''}${g.cup ? ', NBA Cup final' : ''}</small></a>`; };
+const gm = g => { const row = (t, s, o) => `<div class="${s != null && s < o ? 'lo' : ''}">${teamBadge(D.T[t], t)}<span>${esc(D.T[t]?.name || t)}</span><span>${s ?? (D.T[t] ? `${D.T[t].w}-${D.T[t].l}` : '')}</span></div>`; return `<a class="gm" href="#g-${g.id}">${row(g.a, g.as, g.hs)}${row(g.h, g.hs, g.as)}${g.hs != null ? `<small class="gl" data-gl="${g.id}">${leadLine(g.id)}</small>` : ''}<small>${g.hs != null ? 'Final' : g.time ? g.time + ' ET' : 'Time TBD'}${g._d ? ', ' + ld(g.date) : ''}${g.cup ? ', NBA Cup final' : ''}</small></a>`; };
 const slateHTML = (G, dates) => G.length ? `<div class="cards">${G.map(g => gm({ ...g, _d: dates })).join('')}</div>` : '<p class="mute">No games.</p>';
 
 /* half court, hoop at 0,0, in tenths of a foot */
@@ -100,7 +252,7 @@ function block(b) {
   if (!b) return ''; if (b.t === 'wowy') return wowyBlock(b); if (b.t === 'table') return (b.cap ? `<h3>${esc(b.cap)}</h3>` : '') + podium(b) + table(b.cols, b.rows, { csv: b.rows.length > 9 && 'nba-answer' }); if (b.t === 'bars') return `<h3>${esc(gname(b.k))} by game</h3>${gbars(b.rows, b.k, b.line, b.hit)}`; if (b.t === 'shoot') return shootBlock(b); if (b.t === 'duel') return duelBlock(b); if (b.t === 'when') return whenBlock(b); if (b.t === 'dumb') return dumbBlock(b); if (b.t === 'netb') return `<h3>Net rating by game</h3>${netBars(b.rows)}<p class="note">Oldest game on the left. Red bars above the line are positive.</p>`;
   if (b.t === 'h') return `<h3>${esc(b.v)}</h3>`; if (b.t === 'line') return `<h3>${esc(gname(b.k))} by season</h3>${lineChart(b.P, v => hfmt(b.k, v))}`; if (b.t === 'pct') return b.ks.map(k => prow(b.p, k, b.m)).join(''); if (b.t === 'cmp') return cmp(b.ids, b.ks); if (b.t === 'slate') return slateHTML(b.G, b.dates); return '';
 }
-const answerHTML = a => `${a.fixed ? `<p class="fxd">Showing results for <b>${esc(a.fixed)}</b></p>` : ''}${(() => { const W = String(a.title).split(':')[0].split(/ vs\.? /).map(n => D.players.find(p => p.name === n.trim())).filter(Boolean).slice(0, 4), T = W.length ? null : D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name), c = W[0] ? D.T[W[0].team] : T; return `${c ? `<div class="astr" style="background:linear-gradient(90deg,${c.c1} 0 78%,${c.c2} 78%)"></div>` : ''}<div class="ah">${W.map(p => `<a href="#p-${p.id}" aria-label="${esc(p.name)}">${avatar(p, 1)}</a>`).join('')}${T ? `<span class="tb big" style="background:${T.c1};color:${inkOn(T.c1)}">${T.ab}</span>` : ''}<h1>${esc(a.title)}</h1>${a.seg ? `<div class="aseg"><span class="seg" role="group" aria-label="Time span">${a.seg.opts.map(([k, l, q]) => `<button type="button" data-q="${esc(q)}" aria-pressed="${k === a.seg.cur}">${l}</button>`).join('')}</span>${a.seg.years.length ? `<select data-qsel aria-label="Pick one season"${a.seg.cur === 'y' ? ' class="on"' : ''}><option value="">A season…</option>${a.seg.years.map(([l, q, on]) => `<option value="${esc(q)}"${on ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}</div>` : ''}</div>`; })()}${a.kicker ? `<p class="kick">${esc(a.kicker[0].toUpperCase() + a.kicker.slice(1))}</p>` : ''}<p class="hl">${esc(a.headline)}</p>${a.figs ? figs(a.figs) : ''}${a.text && a.text !== a.headline ? `<p>${esc(a.text)}</p>` : ''}${(a.blocks || []).map(b => `<div class="blk">${block(b)}</div>`).join('')}${a.note ? `<p class="note">${esc(a.note)}</p>` : ''}${a.links?.length ? `<div class="row" style="margin-top:18px">${a.links.filter(l => l.h || l.q).map((l, i) => `<a class="btn${i ? '' : ' go'}" href="${l.h || '#ask'}"${l.q ? ` data-q="${esc(l.q)}"` : ''} data-set="${esc(JSON.stringify(l.set || null))}">${esc(l.t)}</a>`).join('')}</div>` : ''}${a.alts?.length ? `<p class="note">Meant someone else? ${a.alts.map(x => `<a href="#ask" data-q="${esc(x.q)}">${esc(x.label)}</a>`).join(', ')}</p>` : ''}`;
+const answerHTML = a => `${a.fixed ? `<p class="fxd">Showing results for <b>${esc(a.fixed)}</b></p>` : ''}${(() => { const pair = a.blocks?.find(b => b.t === 'wowy'), W = pair ? [D.P.get(pair.a), D.P.get(pair.b)].filter(Boolean) : String(a.title).split(':')[0].split(/ vs\.? /).map(n => D.players.find(p => p.name === n.trim())).filter(Boolean).slice(0, 4), T = W.length ? null : D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name), c = W[0] ? D.T[W[0].team] : T; return `${c ? `<div class="astr" style="background:linear-gradient(90deg,${c.c1} 0 78%,${c.c2} 78%)"></div>` : ''}<div class="ah">${W.map(p => `<a href="#p-${p.id}" aria-label="${esc(p.name)}">${avatar(p, 1)}</a>`).join('')}${T ? `<span class="tb big" style="background:${T.c1};color:${inkOn(T.c1)}">${T.ab}${teamLogo(T, 38)}</span>` : ''}<h1>${esc(a.title)}</h1>${a.seg ? `<div class="aseg"><span class="seg" role="group" aria-label="Time span">${a.seg.opts.map(([k, l, q]) => `<button type="button" data-q="${esc(q)}" aria-pressed="${k === a.seg.cur}">${l}</button>`).join('')}</span>${a.seg.years.length ? `<select data-qsel aria-label="Pick one season"${a.seg.cur === 'y' ? ' class="on"' : ''}><option value="">A season…</option>${a.seg.years.map(([l, q, on]) => `<option value="${esc(q)}"${on ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}</div>` : ''}</div>`; })()}${a.kicker ? `<p class="kick">${esc(a.kicker[0].toUpperCase() + a.kicker.slice(1))}</p>` : ''}<p class="hl">${esc(a.headline)}</p>${a.figs ? figs(a.figs) : ''}${a.text && a.text !== a.headline ? `<p>${esc(a.text)}</p>` : ''}${(a.blocks || []).map(b => `<div class="blk">${block(b)}</div>`).join('')}${a.note ? `<p class="note">${esc(a.note)}</p>` : ''}${a.links?.length ? `<div class="row" style="margin-top:18px">${a.links.filter(l => l.h || l.q).map((l, i) => `<a class="btn${i ? '' : ' go'}" href="${l.h || '#ask'}"${l.q ? ` data-q="${esc(l.q)}"` : ''} data-set="${esc(JSON.stringify(l.set || null))}">${esc(l.t)}</a>`).join('')}</div>` : ''}${a.alts?.length ? `<p class="note">Meant someone else? ${a.alts.map(x => `<a href="#ask" data-q="${esc(x.q)}">${esc(x.label)}</a>`).join(', ')}</p>` : ''}`;
 function answerText(a) { const T = b => b?.t === 'table' ? [b.cols.map(c => c.l ?? c), ...b.rows.slice(0, 25).map(r => r.map(c => c && typeof c === 'object' ? c.v : c))].map(r => r.join(' | ')).join('\n') : b?.t === 'cmp' ? b.ids.map(i => D.P.get(i)).map(p => p.name + ': ' + b.ks.map(k => `${D.S[k].l} ${fmt(k, val(p, k))}`).join(', ')).join('\n') : b?.t === 'pct' ? b.ks.map(k => `${D.S[k].n} ${fmt(k, val(b.p, k))} (${pct(b.p, k) ?? 'n/a'} percentile)`).join('\n') : b?.t === 'slate' ? b.G.map(g => `${g.date} ${g.a} ${g.as ?? ''} at ${g.h} ${g.hs ?? ''}`).join('\n') : ''; return [a.title, a.kicker, a.headline, a.figs?.map(f => `${f.l} ${f.v} (${f.n})`).join(', '), a.text, ...(a.blocks || []).map(T), a.note].filter(Boolean).join('\n'); }
 
 /* ---------- ask bar: live answer while typing, names, ideas */
@@ -134,7 +286,7 @@ function runAsk(q) { Q = q; const r = store.get('recent', []).filter(x => x !== 
 document.addEventListener('click', e => { const a = e.target.closest('[data-q]'); if (a) { e.preventDefault(); runAsk(a.dataset.q); } const s = e.target.closest('a[data-set]'); if (s && s.dataset.set !== 'null') presets(s.getAttribute('href'), JSON.parse(s.dataset.set)); });
 document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); ($('#ask-home-q') || $('#ask-top-q'))?.focus(); } });
 /* small player picker */
-function picker(el, ph, cb) { el.classList.add('pick'); el.innerHTML = `<input class="inp" id="${el.id}-i" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off"><div class="dd" hidden></div>`; const i = $('input', el), l = $('.dd', el); let A = []; const up = () => { const f = norm(i.value).trim(); A = f ? D.players.filter(p => norm(p.name).includes(' ' + f)).sort((a, b) => b.min - a.min).slice(0, 7) : []; l.hidden = !A.length; l.innerHTML = A.map((p, n) => `<button type="button" data-n="${n}">${esc(p.name)}<small>${p.team}</small></button>`).join(''); }; i.addEventListener('input', up); i.addEventListener('keydown', e => { if (e.key === 'Enter' && A[0]) { e.preventDefault(); cb(A[0]); } }); i.addEventListener('blur', () => setTimeout(() => l.hidden = true, 120)); l.addEventListener('pointerdown', e => e.preventDefault()); l.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) cb(A[+b.dataset.n]); }); }
+function picker(el, ph, cb) { el.classList.add('pick'); el.innerHTML = `<input class="inp" id="${el.id}-i" placeholder="${esc(ph)}" aria-label="${esc(ph)}" autocomplete="off"><div class="dd" hidden></div>`; const i = $('input', el), l = $('.dd', el); let A = []; const up = () => { const f = norm(i.value).trim(); A = f ? D.players.filter(p => norm(p.name).includes(' ' + f)).sort((a, b) => b.min - a.min).slice(0, 7) : []; l.hidden = !A.length; l.innerHTML = A.map((p, n) => `<button type="button" data-n="${n}">${avatar(p)}${esc(p.name)}<small>${p.team}</small></button>`).join(''); }; i.addEventListener('input', up); i.addEventListener('keydown', e => { if (e.key === 'Enter' && A[0]) { e.preventDefault(); cb(A[0]); } }); i.addEventListener('blur', () => setTimeout(() => l.hidden = true, 120)); l.addEventListener('pointerdown', e => e.preventDefault()); l.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) cb(A[+b.dataset.n]); }); }
 const seg = (id, opts, v) => `<span class="seg" id="${id}" role="group">${Object.entries(opts).map(([k, l]) => `<button type="button" data-v="${esc(k)}" aria-pressed="${String(k) === String(v)}">${esc(l)}</button>`).join('')}</span>`;
 const sel = (id, lab, opts, v) => `<label for="${id}">${esc(lab)}<select id="${id}">${opts.map(([k, l]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
 const statOpts = () => D.stats.map(s => [s.k, s.n]);
