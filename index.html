@@ -94,13 +94,20 @@ input.ln{width:78px!important;min-height:38px;padding:4px 8px;text-align:right}d
 span.jr[aria-hidden]{display:inline-grid;gap:0;grid-template:100% / 100%;place-items:center}
 .jr>svg,.jr>img{grid-area:1/1;min-width:0;min-height:0}
 .jr>img,.team-logo{visibility:hidden}
-.jr>img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;box-sizing:border-box;border:2px solid;border-radius:50%!important;background:linear-gradient(145deg,#fff,#d7e1ef);box-shadow:0 0 0 1px #ffffffb3,0 1px 4px #08193433}
+.jr>img{
+  width:100%;height:auto;aspect-ratio:1;object-fit:cover;box-sizing:border-box;
+  border:2px solid var(--club);border-radius:50%!important;
+  background:radial-gradient(ellipse at 48% 24%,color-mix(in srgb,var(--club) 38%,#b4c6d8),color-mix(in srgb,var(--club) 76%,#10192b) 86%);
+  box-shadow:0 1px 3px #09172833,0 0 0 1px light-dark(#09172820,#f1ede54d)
+}
+.ph .jr>img,.cph .jr>img,.top1 .jr>img{box-shadow:0 0 0 1.5px #f7f2e48c,0 3px 8px #0003}
 .jr>img.ready,.team-logo.ready{visibility:visible}
 .jr:has(>img.ready)>svg{visibility:hidden}
 .tb{position:relative}
-.tb>.team-logo{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:contain;background:#fff}
-.ph .team-logo{display:block;background:#fff;border-radius:50%!important;width:clamp(36px,10vw,56px);height:auto}
-.ph .team-logo{aspect-ratio:1;padding:2px}
+.tb:has(>.team-logo.ready){background:transparent!important;color:transparent!important;box-shadow:none!important}
+.tb>.team-logo{position:absolute;inset:0;margin:auto;object-fit:contain;width:100%;height:120%;filter:drop-shadow(0 1px 1px light-dark(#10192b30,#faf4df47))}
+.tb.sm>.team-logo{height:140%}
+.ph .team-logo{display:block;width:clamp(48px,13vw,72px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 1px #fffd) drop-shadow(0 3px 4px #0004)}
 .jr{flex:none;width:32px;height:33px;align-self:center;filter:drop-shadow(0 1px 1px #0003)}.jr.big{width:92px;height:95px;filter:drop-shadow(0 6px 10px #0005)}.ld .top1 .jr.big{width:62px;height:64px}.dd .jr{width:28px;height:29px}.sw .jr{width:26px;height:27px}
 .tb{flex:none;display:inline-grid;place-items:center;min-width:42px;height:24px;border-radius:6px;font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;padding:0 5px;box-shadow:inset 0 0 0 1px #00000026}
 .radar{width:100%;max-width:300px;height:auto;display:block}.rdw{flex:0 1 270px;display:grid;place-items:center}.swr{align-items:center}.swr>div:not(.rdw){flex:1 1 260px}
