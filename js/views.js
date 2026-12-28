@@ -17,7 +17,7 @@ let LASTA = '';
 let DEPTH = 0; addEventListener('hashchange', () => { DEPTH++; $('#back').hidden = false; route(); if (!/^#p-\d+-/.test(location.hash)) scrollTo(0, 0); });
 
 /* ---------------- home */
-const EX = ['Luka last 10 games', 'Jokic vs Embiid', 'Shai over 30.5 points', 'Best rim protectors', 'Players averaging 25+ points and 8+ rebounds', 'Who allows the most points to centers', 'Wemby percentiles', 'Curry threes vs Lakers', 'Triple doubles', 'LeBron career high'];
+const EX = ['Luka last 10 games', 'Jokic vs Embiid', 'Shai over 30.5 points', 'Tatum shooting splits vs teams over .500', 'Best rim protectors', 'Players averaging 25+ points and 8+ rebounds', 'Who allows the most points to centers', 'Wemby percentiles', 'Curry threes vs Lakers', 'Triple doubles', 'LeBron career high'];
 async function vHome(r, live) {
   const L = await loadLogs(); if (!live()) return; const st = D.star, up = D.schedule.filter(g => g.hs == null && g.date >= nowDate()), nd = up[0]?.date, last = D.schedule.filter(g => g.date === D.through && g.hs != null);
   const G1 = new Set(D.schedule.filter(g => g.date === slateDate() && g.hs == null).flatMap(g => [g.h, g.a]));
@@ -95,7 +95,7 @@ async function tHits(el, p, L, R, live) {
   if (!D.logs[D.season - 1]) loadLogs(D.season - 1).then(() => { if (live() && $('#ht-k')) tHits(el, p, L, R, live); }).catch(() => { });
 }
 async function tSplits(el, p, L, R) {
-  const s = agg(R), ks = ['min', 'pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'tov', 'fgp', 'fg3p', 'ts', 'pm'], row = ([n, A]) => { const a = agg(A); return [n, a.n, `${a.w}-${a.n - a.w}`, ...ks.map(k => ({ v: gfmt(k, a[k]), q: a.n > 2 && ['pts', 'reb', 'ast', 'ts'].includes(k) ? clamp(50 + (a[k] - s[k]) / (s[k] || 1) * 130, 3, 97) : null }))]; }, cols = l => [l, 'GP', 'W-L', ...ks.map(glab)], tab = (l, A) => table([{ l, left: 1 }, ...cols(l).slice(1)], A.filter(x => x[1].length).map(row));
+  const s = agg(R), ks = ['min', 'pts', 'reb', 'ast', 'fg3m', 'stl', 'blk', 'tov', 'fgp', 'fg3p', 'ftp', 'ts', 'pm'], row = ([n, A]) => { const a = agg(A); return [n, a.n, `${a.w}-${a.n - a.w}`, ...ks.map(k => ({ v: gfmt(k, a[k]), q: a.n > 2 && ['pts', 'reb', 'ast', 'ts'].includes(k) ? clamp(50 + (a[k] - s[k]) / (s[k] || 1) * 130, 3, 97) : null }))]; }, cols = l => [l, 'GP', 'W-L', ...ks.map(glab)], tab = (l, A) => table([{ l, left: 1 }, ...cols(l).slice(1)], A.filter(x => x[1].length).map(row));
   const mates = D.players.filter(q => q !== p && q.team === p.team && q.min / q.gp > 18).map(q => [q, filt(R, { without: [q.id] }), filt(R, { with: [q.id] })]).filter(x => x[1].length >= 2);
   const tgL = D.T[p.team], T = (L.tg[p.team] || []).map(i => L.games[i]), pl = new Set(R.map(r => r.gi)), b2b = T.filter(g => L.rest[g.i + p.team] === 1), first = R[0]?.g.date, on = b2b.filter(g => first && g.date >= first);
   const sk = V.spk || 'pts', SB = SPLITS.map(([n, f]) => [n, agg(R.filter(f))]).filter(x => x[1].n >= 2 && x[1].n < s.n), mxd = Math.max(.5, ...SB.map(x => Math.abs(x[1][sk] - s[sk])));

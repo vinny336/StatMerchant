@@ -152,8 +152,8 @@ const sameTeam = (o, w) => { // was w on this team's roster when the game was pl
   const rs = rowsOf(D.logs[o.g.y], w), own = rs.filter(x => x.team === o.team); if (!own.length || o.pid === w) return false;
   return (rs[0].team === o.team || own[0].g.date <= o.g.date) && (rs.at(-1).team === o.team || own.at(-1).g.date >= o.g.date);
 };
-const TIERS = { topd: ['top 10 defenses', 'def_rtg', 1], botd: ['bottom 10 defenses', 'def_rtg', 0], topt: ['top 10 teams', 'adj_net_rtg', 1], bott: ['bottom 10 teams', 'adj_net_rtg', 0], fast: ['the 10 fastest teams', 'pace', 1], slow: ['the 10 slowest teams', 'pace', 0] };
-const tierSet = t => new Set(D.teams.filter(x => TIERS[t][2] ? x.rk[TIERS[t][1]] <= 10 : x.rk[TIERS[t][1]] > 20).map(x => x.ab));
+const TIERS = { topd: ['top 10 defenses', 'def_rtg', 1], botd: ['bottom 10 defenses', 'def_rtg', 0], topt: ['top 10 teams', 'adj_net_rtg', 1], bott: ['bottom 10 teams', 'adj_net_rtg', 0], fast: ['the 10 fastest teams', 'pace', 1], slow: ['the 10 slowest teams', 'pace', 0], win: ['teams over .500', null, 1, x => x.w > x.l], lose: ['teams under .500', null, 0, x => x.w < x.l] };
+const tierSet = t => new Set(D.teams.filter(x => TIERS[t][3] ? TIERS[t][3](x) : TIERS[t][2] ? x.rk[TIERS[t][1]] <= 10 : x.rk[TIERS[t][1]] > 20).map(x => x.ab));
 function agg(rows) {
   const n = rows.length, o = { n, w: rows.filter(r => r.win).length }; if (!n) return o;
   for (const k in GS) o[k] = sum(rows.map(r => r[k])) / n;
