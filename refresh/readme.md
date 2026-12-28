@@ -15,3 +15,5 @@ After `build.py`, run `python refresh/build_honors.py raw data` and publish `dat
 `build.py` also writes `data/wowy.json` (with-or-without-you numbers for pairs of teammates). Publish it with the other data files.
 
 `build.py` also writes `data/clutch-cur.json` (this season's clutch lines) and uses `refresh/build_clutch.py`; `data/clutch.json` holds past seasons and only changes when `build_clutch.py` is run by hand after a season ends. `build_contracts.py` writes `data/contracts.json` (this season's salaries, from ESPN, at most every 5 days). Publish `clutch.json`, `clutch-cur.json` and `contracts.json` with the other data files when they exist.
+
+For the Claude copy: save `refresh/build_clutch.txt` as `build_clutch.py` in the same folder as `build.py` before running it (build.py imports it). Do not run `build_contracts.py` here; instead download https://raw.githubusercontent.com/vinny336/StatMerchant/main/data/contracts.json and publish it as `data/contracts.json`. Never change `data/clutch.json`.
