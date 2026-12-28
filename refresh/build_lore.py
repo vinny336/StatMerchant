@@ -47,7 +47,7 @@ for y,d in po.groupby('y'):
         w,l=(k[0],k[1]) if a>b else (k[1],k[0]); SER.append((y,w,l,max(a,b),min(a,b),last))
 SER=pd.DataFrame(SER,columns=['y','w','l','ww','lw','last'])
 fin=SER.sort_values('last').groupby('y').tail(1).sort_values('y',ascending=False)
-out['champs']={'title':'NBA champions','kicker':f'Every season, {szn(1950)} to {szn(LAST)}','cols':['Season','Champion','Record','Beat','Series'],'rows':[[szn(r.y),nm(r.w,r.y),rs(r.y,r.w),nm(r.l,r.y),f'{r.ww}-{r.lw}'] for r in fin.itertuples()],'by':{int(r.y):[nm(r.w,r.y),nm(r.l,r.y),f'{r.ww}-{r.lw}',rs(r.y,r.w)] for r in fin.itertuples()}}
+out['champs']={'title':'NBA champions','kicker':f'Every season, {szn(1950)} to {szn(LAST)}','cols':['Season','Champion','Record','Beat','Series'],'rows':[[szn(r.y),nm(r.w,r.y),rs(r.y,r.w),nm(r.l,r.y),f'{r.ww}-{r.lw}'] for r in fin.itertuples()],'by':{int(r.y):[nm(r.w,r.y),nm(r.l,r.y),f'{r.ww}-{r.lw}',rs(r.y,r.w)] for r in fin.itertuples()},'code':{int(r.y):r.w for r in fin.itertuples()}}
 tc=defaultdict(list)
 for r in fin.itertuples(): tc[FR.get(r.w,r.w)].append(r.y)
 T=sorted(tc.items(),key=lambda x:(-len(x[1]),-max(x[1])))
