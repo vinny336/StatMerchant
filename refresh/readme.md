@@ -13,3 +13,5 @@ Seasons before 1996-97 come from Basketball-Reference data in public collections
 After `build.py`, run `python refresh/build_honors.py raw data` and publish `data/honors.json` as well. It holds All-Star and All-NBA selections, Hall of Fame flags, heights, birth dates, PER and win shares from the open Basketball-Reference collections (sumitrodatta/bball-reference-datasets). `build.py` now also needs the possessions file, which `--fetch` downloads.
 
 `build.py` also writes `data/wowy.json` (with-or-without-you numbers for pairs of teammates). Publish it with the other data files.
+
+`build.py` also writes `data/clutch-cur.json` (this season's clutch lines) and uses `refresh/build_clutch.py`; `data/clutch.json` holds past seasons and only changes when `build_clutch.py` is run by hand after a season ends. `build_contracts.py` writes `data/contracts.json` (this season's salaries, from ESPN, at most every 5 days). Publish `clutch.json`, `clutch-cur.json` and `contracts.json` with the other data files when they exist.

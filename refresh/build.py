@@ -437,6 +437,16 @@ G = 'Scoring profile'
 add('ptsp','PITP','Points in the paint',G,T,pm.misc_pts_paint); add('ptsfb','FB PTS','Fast break points',G,T,pm.misc_pts_fb); add('pts2c','2ND PTS','Second chance points',G,T,pm.misc_pts_2_nd_chance); add('ptsto','PTS/TO','Points off turnovers',G,T,pm.misc_pts_off_tov)
 add('uast','UAST%','Unassisted share of makes',G,P,pm.scor_pct_uast_fgm,good=0,q=['fgm',30]); 
 c = clutch.reindex(pm.index); add('cltp','CLT PTS','Clutch points (total)',G,CU,c.pts.fillna(0),0,desc='Points in the last five minutes of the fourth quarter or overtime with the score within five.'); add('cltfg','CLT FG%','Clutch FG%',G,P,c.fgm/c.fga.replace(0,np.nan),q=['clta',10]); add('clta','CLT FGA','Clutch attempts (total)',G,CU,c.fga.fillna(0),0,0)
+try:      # the full clutch line for this season (regular season and playoffs), plus clutch 3P% and FT%
+    from build_clutch import lines as _cl, COLS as _CC
+    _a = _cl(s27('nba_play_by_play'))
+    dump('clutch-cur.json', dict(cols=['season', 'type'] + _CC, season=CUR, players={int(p_): [[CUR, r_.ty] + [int(getattr(r_, k_)) for k_ in _CC] for r_ in g_.itertuples()] for p_, g_ in _a.groupby('pid')}))
+    _r = _a[_a.ty == 'R'].set_index('pid').reindex(pm.index)
+    add('clt3','CLT 3P%','Clutch 3P%',G,P,_r.fg3m/_r.fg3a.replace(0,np.nan),q=['clt3a',8],desc='Three-point percentage in the last five minutes of the fourth quarter or overtime with the score within five. Needs 8 attempts.')
+    add('clt3a','CLT 3PA','Clutch three-point attempts (total)',G,CU,_r.fg3a.fillna(0),0,0)
+    add('cltft','CLT FT%','Clutch FT%',G,P,_r.ftm/_r.fta.replace(0,np.nan),q=['cltfta',8],desc='Free throw percentage in the last five minutes of the fourth quarter or overtime with the score within five. Needs 8 attempts.')
+    add('cltfta','CLT FTA','Clutch free throw attempts (total)',G,CU,_r.fta.fillna(0),0,0)
+except Exception as e_: print('clutch lines', e_)
 qr = q[q.index.get_level_values('game_id').astype(str).str.startswith('002')]      # season totals count regular-season games only (the Cup final does not count)
 q1t = qr[1].groupby(level=0).sum().reindex(pm.index); h1t=(qr[1]+qr[2]).groupby(level=0).sum().reindex(pm.index)
 add('q1','1Q PTS','First-quarter points',G,T,q1t); add('h1','1H PTS','First-half points',G,T,h1t)
