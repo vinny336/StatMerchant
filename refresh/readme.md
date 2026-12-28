@@ -9,3 +9,5 @@
 The source (sportsdataverse hoopR, on raw.githubusercontent.com) rebuilds overnight during the season.
 
 Seasons before 1996-97 come from Basketball-Reference data in public collections, all fetched by the same command: season totals from sumitrodatta/bball-reference-datasets, box scores (playoffs and big games) from royan963/nba-site-remade, and a second set of playoff totals from TallData/NBA-Stats, used only to fill a stat the box scores lack when both agree on games and points. Next season, change `CUR` in the script.
+
+After `build.py`, run `python refresh/build_honors.py raw data` and publish `data/honors.json` as well. It holds All-Star and All-NBA selections, Hall of Fame flags, heights, birth dates, PER and win shares from the open Basketball-Reference collections (sumitrodatta/bball-reference-datasets). `build.py` now also needs the possessions file, which `--fetch` downloads.

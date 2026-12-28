@@ -12,6 +12,7 @@ if '--fetch' in sys.argv:            # download everything the build reads
     st = lambda d, n=None: (f'{A}/{d}/parquet/{n or d}_{CUR}.parquet', f's/{n or d}_{CUR}.parquet')
     jobs = [st(x) for x in ['standings','team_game_logs','team_strength','zone_defense','player_boxscores','player_game_logs','shots','gravity','shot_quality','leverage','dunk_scores','rosters','injury_report']]
     jobs += [ld(x) for x in ['team_master','player_master','player_tracking_speeddistance','lineups_advanced']]
+    jobs += [st('possessions','nba_possessions')]
     jobs += [st('schedules','nba_schedule'), st('pbp','nba_play_by_play'), st('hustle','leaguehustlestatsplayer_regular-season_totals'), st('player_impact','nba_player_impact'), st('matchups','matchupsrollup_regular-season_totals'), st('matchups','leagueseasonmatchups_regular-season_totals')]
     jobs += [st('synergy', f'regular-season_{p}_{g}_totals') for p in ['cut','handoff','isolation','misc','offrebound','offscreen','postup','prballhandler','prrollman','spotup','transition'] for g in ('offensive','defensive')]
     jobs += [(f'{B}/{d}/parquet/{n}_{CUR}.parquet', f'e/{n}_{CUR}.parquet') for d, n in [('team_box','team_box'),('schedules','nba_schedule'),('crosswalk','nba_player_crosswalk')]]
@@ -270,12 +271,55 @@ pt = np.where(pb.is_made_shot == True, pb.shot_value, 0) + np.where((pb.is_free_
 pb = pb.assign(p=pt)
 q = pb.groupby(['person_id', 'game_id', 'period']).p.sum().unstack(fill_value=0)
 Q1 = q[1].to_dict(); H1 = (q[1] + q[2]).to_dict(); TOTP = q.sum(axis=1)
-cp = pb[pb.is_clutch == True]
+import re, unicodedata
+for _p in (1, 2, 3, 4):
+    if _p not in q.columns: q[_p] = 0
+Q3 = q[3].to_dict(); Q4 = q[4].to_dict()
+# and-ones, shots blocked, technical and flagrant fouls, counted from the play-by-play (regular season)
+_reg = pb[pb.game_id.astype(str).str.startswith('002')]
+AND1 = _reg[(_reg.is_and_one == True) & (_reg.is_made_shot == True)].groupby('person_id').size()
+BLKD = _reg[(_reg.is_blocked == True) & (_reg.is_missed_shot == True)].groupby('person_id').size()
+_tk = _reg[(_reg.is_foul == True) & _reg.sub_type.isin(['Technical', 'Double Technical', 'Hanging Technical'])]
+TECH = _tk.groupby('person_id').size()
+try:      # a double technical names two players on one row; credit the second when his name is unique in that game
+    _nm = {}
+    for g_, n_, i_ in zip(_reg.game_id, _reg.player_name, _reg.person_id): _nm.setdefault((g_, str(n_)), set()).add(int(i_))
+    _fd = lambda x: re.sub(r'[^a-z]', '', unicodedata.normalize('NFD', str(x)).encode('ascii', 'ignore').decode().lower())
+    _fn = {}
+    for (g_, n_), v_ in _nm.items(): _fn.setdefault((g_, _fd(n_)), set()).update(v_)
+    _x = {}
+    for r_ in _tk[_tk.sub_type == 'Double Technical'].itertuples():
+        m_ = re.search(r'Double Technical - (.+?), (.+?) \(', str(r_.description))
+        if not m_: continue
+        c_ = _fn.get((r_.game_id, _fd(m_.group(2).split('. ')[-1])), set()) - {int(r_.person_id)}
+        if len(c_) == 1: _x[next(iter(c_))] = _x.get(next(iter(c_)), 0) + 1
+    TECH = TECH.add(pd.Series(_x, dtype=float), fill_value=0)
+except Exception as e_: print('double technicals', e_)
+FLAG = _reg[(_reg.is_foul == True) & (_reg.is_flagrant == True)].groupby('person_id').size()
+# on/off: team points per 100 possessions with each player on and off the floor, in games he played
+ONOFF = None
+try:
+    _ps = s27('nba_possessions'); _ps = _ps[(_ps.count_as_possession == True) & _ps.game_id.astype(str).str.startswith('002')]
+    def _side(pref, tcol):
+        m_ = _ps.melt(id_vars=['game_id', tcol, 'points'], value_vars=[f'{pref}_player_{i}' for i in range(1, 6)], value_name='pid').dropna(subset=['pid'])
+        m_['pid'] = m_.pid.astype(int)
+        on_ = m_.groupby('pid').agg(p=('points', 'sum'), n=('points', 'size'))
+        gt_ = _ps.groupby(['game_id', tcol]).agg(tp=('points', 'sum'), tn=('points', 'size')).reset_index()
+        pg_ = m_[['pid', 'game_id', tcol]].drop_duplicates().merge(gt_, on=['game_id', tcol]).groupby('pid').agg(tp=('tp', 'sum'), tn=('tn', 'sum'))
+        return on_.join(pg_)
+    _o, _d = _side('off', 'offense_team_id'), _side('def', 'defense_team_id'); _j = _o.join(_d, lsuffix='_o', rsuffix='_d').dropna()
+    _offn = (_j.tn_o - _j.n_o).clip(lower=1); _dffn = (_j.tn_d - _j.n_d).clip(lower=1)
+    _on = (_j.p_o / _j.n_o - _j.p_d / _j.n_d) * 100; _off = ((_j.tp_o - _j.p_o) / _offn - (_j.tp_d - _j.p_d) / _dffn) * 100
+    _ok = (_j.n_o >= 300) & (_offn >= 300)
+    ONOFF = pd.DataFrame({'on': _on.where(_ok), 'off': _off.where(_ok), 'diff': (_on - _off).where(_ok)})
+    print('on/off players:', int(_ok.sum()))
+except Exception as e_: print('on/off', e_)
+cp = pb[(pb.is_clutch == True) & pb.game_id.astype(str).str.startswith('002')]
 clutch = cp.groupby('person_id').apply(lambda d: pd.Series(dict(pts=d.p.sum(), fgm=(d.is_made_shot == True).sum(), fga=((d.is_made_shot == True) | (d.is_missed_shot == True)).sum(), g=d.game_id.nunique())))
 bx = s27('player_boxscores'); starters = set(zip(bx[bx.position.fillna('') != ''].person_id, bx[bx.position.fillna('') != ''].game_id))
 lg27 = s27('player_game_logs')
 chk = lg27.set_index(['player_id', 'game_id']).pts; j = pd.concat([chk, TOTP.rename('pp')], axis=1).dropna(); print('pbp points match box:', (j.pts == j.pp).mean())
-ex = lambda p, g: [1 if (p, g) in starters else 0, int(Q1.get((p, g), 0)), int(H1.get((p, g), 0))]
+ex = lambda p, g: [1 if (p, g) in starters else 0, int(Q1.get((p, g), 0)), int(H1.get((p, g), 0)), int(Q3.get((p, g), 0)), int(Q4.get((p, g), 0))]
 gi27, games27 = logs(CUR, lg27, tg, ex)
 for y in range(1997, CUR):
     if os.path.exists(f'{RAW}/h/logs_{y}.parquet') and os.path.exists(f'{RAW}/h/tlogs_{y}.parquet'): logs(y, rd(f'h/logs_{y}.parquet'), rd(f'h/tlogs_{y}.parquet'))
@@ -364,8 +408,13 @@ G = 'Scoring profile'
 add('ptsp','PITP','Points in the paint',G,T,pm.misc_pts_paint); add('ptsfb','FB PTS','Fast break points',G,T,pm.misc_pts_fb); add('pts2c','2ND PTS','Second chance points',G,T,pm.misc_pts_2_nd_chance); add('ptsto','PTS/TO','Points off turnovers',G,T,pm.misc_pts_off_tov)
 add('uast','UAST%','Unassisted share of makes',G,P,pm.scor_pct_uast_fgm,good=0,q=['fgm',30]); 
 c = clutch.reindex(pm.index); add('cltp','CLT PTS','Clutch points (total)',G,CU,c.pts.fillna(0),0,desc='Points in the last five minutes of the fourth quarter or overtime with the score within five.'); add('cltfg','CLT FG%','Clutch FG%',G,P,c.fgm/c.fga.replace(0,np.nan),q=['clta',10]); add('clta','CLT FGA','Clutch attempts (total)',G,CU,c.fga.fillna(0),0,0)
-q1t = q[1].groupby(level=0).sum().reindex(pm.index); h1t=(q[1]+q[2]).groupby(level=0).sum().reindex(pm.index)
+qr = q[q.index.get_level_values('game_id').astype(str).str.startswith('002')]      # season totals count regular-season games only (the Cup final does not count)
+q1t = qr[1].groupby(level=0).sum().reindex(pm.index); h1t=(qr[1]+qr[2]).groupby(level=0).sum().reindex(pm.index)
 add('q1','1Q PTS','First-quarter points',G,T,q1t); add('h1','1H PTS','First-half points',G,T,h1t)
+_qs = lambda c: c.groupby(level=0).sum().reindex(pm.index)
+add('q2','2Q PTS','Second-quarter points',G,T,_qs(qr[2])); add('q3','3Q PTS','Third-quarter points',G,T,_qs(qr[3])); add('q4','4Q PTS','Fourth-quarter points',G,T,_qs(qr[4])); add('h2','2H PTS','Second-half points',G,T,_qs(qr[3] + qr[4]),desc='Third and fourth quarters, not counting overtime.')
+add('and1','AND-1','And-ones (total)',G,CU,AND1.reindex(pm.index).fillna(0),0,desc='Made baskets on which the shooter was fouled, counted from the play-by-play.')
+add('blkd','BLKD','Shots blocked (total)',G,CU,BLKD.reindex(pm.index).fillna(0),0,good=-1,desc='His own shot attempts that were blocked, counted from the play-by-play.')
 add('dunks','DUNKS','Dunks (total)',G,CU,dk['count'].reindex(pm.index).fillna(0),0); add('dunkb','BEST DUNK','Best dunk score',G,R,dk['max'].reindex(pm.index),1,desc='NBA tracking score for a dunk, from jump, power, style and contest.')
 G = 'Rebounding'
 add('orebp','OREB%','Offensive rebound rate',G,P,adv('oreb_pct'),desc='Share of available offensive rebounds grabbed while on the floor.'); add('drebp','DREB%','Defensive rebound rate',G,P,adv('dreb_pct')); add('rebp','REB%','Total rebound rate',G,P,adv('reb_pct'))
@@ -377,6 +426,12 @@ add('rimfg','RIM DFG%','Opponent FG% at the rim',G,P,pm.ptdef_def_rim_fg_pct,goo
 M = mu.reindex(pm.index); add('mufg','MU FG%','Matchup FG% allowed',G,P,M.matchup_fgm/M.matchup_fga.replace(0,np.nan),good=-1,q=['mufga',60],desc='What opponents shoot while this player is their matchup.'); add('mufga','MU FGA','Shots faced as primary defender',G,T,M.matchup_fga,good=0); add('mupts','MU PTS','Matchup points allowed per 100',G,R,M.player_pts/M.partial_poss.replace(0,np.nan)*100,1,-1,q=['mufga',60],desc='Points the matched-up opponent scores per 100 matchup possessions.')
 add('drtg','DRTG','Defensive rating',G,R,adv('def_rating'),good=-1,desc='Points the team allows per 100 possessions with the player on the floor.'); add('scr','SCR AST','Screen assists',G,T,H('screen_assists'), dk='hus')
 G = 'Impact'
+if ONOFF is not None:
+    add('onoff','ON-OFF','On-off net rating swing',G,R,ONOFF['diff'].reindex(pm.index),desc='His team’s net rating with him on the floor minus its net rating with him on the bench, in games he played. Counted from play-by-play possessions; needs 300 possessions each way. It depends heavily on who replaces him, so read it next to adjusted plus-minus.')
+    add('offnet','OFF NET','Team net rating with him off the floor',G,R,ONOFF['off'].reindex(pm.index),good=0,desc='His team’s points scored minus points allowed per 100 possessions while he sat, in games he played.')
+    add('onnet','ON NET','Team net rating with him on the floor',G,R,ONOFF['on'].reindex(pm.index),desc='Counted from play-by-play possessions, so it can differ slightly from the official net rating.')
+add('tech','TECH','Technical fouls (total)','Defense',CU,TECH.reindex(pm.index).fillna(0),0,good=-1,desc='Player technical fouls counted from the play-by-play, including double technicals. Defensive three seconds, delay of game and flopping are not counted.')
+add('flag','FLAG','Flagrant fouls (total)','Defense',CU,FLAG.reindex(pm.index).fillna(0),0,good=-1,desc='Flagrant fouls counted from the play-by-play.')
 I = lambda c: im[c].reindex(pm.index)
 add('ortg','ORTG','Offensive rating',G,R,adv('off_rating'),desc='Points the team scores per 100 possessions with the player on the floor.'); add('nrtg','NET','Net rating',G,R,adv('net_rating'),desc='Offensive minus defensive rating with the player on the floor.')
 add('bpm','BPM','Box plus-minus',G,R,BP.bpm.reindex(pm.index),desc='Points per 100 possessions above an average player, estimated from the box score and team results. Computed here with Daniel Myers’ published BPM 2.0 formula; it lands within about 0.2 of Basketball-Reference’s figure for most players, a little more for a few.'); add('obpm','OBPM','Offensive BPM',G,R,BP.obpm.reindex(pm.index),desc='Offensive half of box plus-minus, same BPM 2.0 formula.'); add('dbpm','DBPM','Defensive BPM',G,R,BP.dbpm.reindex(pm.index),desc='BPM minus offensive BPM.'); add('vorp','VORP','Value over replacement player',G,CU,BP.vorp.reindex(pm.index),1,desc='BPM above a replacement-level player (-2.0), scaled by share of team minutes and games played. About 2.7 VORP is one win.')

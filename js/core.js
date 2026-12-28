@@ -15,7 +15,7 @@ async function getJSON(name, onBytes) {
   return JSON.parse(await new Blob(parts).text());
 }
 const once = {};
-const loadLore = () => load('lore.json', x => D.lore = x), loadAwards = () => load('awards.json', x => D.aw = x);
+const loadLore = () => load('lore.json', x => D.lore = x), loadAwards = () => load('awards.json', x => D.aw = x), loadHonors = () => load('honors.json', x => D.hon = x);
 const load = (name, f) => once[name] ??= getJSON(name).then(f).catch(e => { delete once[name]; throw e; });
 
 async function loadCore(onBytes) {
@@ -67,7 +67,7 @@ function fmt(k, v, m = 'g') {
   if (s.t === 'p') return k === 'sqx' ? sg(v * 100) : pc(v);
   if (s.t === 'c') return v.toFixed(s.d);
   const d = s.t === 't' && m === 'tot' ? (Number.isInteger(v) ? 0 : 1) : s.d || 1;
-  return ['pm', 'nrtg', 'bpm', 'obpm', 'dbpm', 'rapm', 'orapm', 'drapm', 'lev', 'tnet', 'onet', 'dnet'].includes(k) ? sg(v, d) : v.toFixed(d);
+  return ['pm', 'nrtg', 'bpm', 'obpm', 'dbpm', 'rapm', 'orapm', 'drapm', 'lev', 'tnet', 'onet', 'dnet', 'onoff', 'offnet', 'onnet'].includes(k) ? sg(v, d) : v.toFixed(d);
 }
 const teamGames = () => D._tg ??= Math.max(...D.teams.map(t => t.gp));
 const isReg = p => p.min / p.gp >= 12 && p.gp >= teamGames() * .3;
@@ -112,7 +112,7 @@ const GS = { // game level stats: label, name, getter
   pts: ['PTS', 'Points'], reb: ['REB', 'Rebounds'], ast: ['AST', 'Assists'], stl: ['STL', 'Steals'], blk: ['BLK', 'Blocks'], tov: ['TOV', 'Turnovers'], fg3m: ['3PM', 'Threes made'], fg3a: ['3PA', 'Threes attempted'], fgm: ['FGM', 'Field goals made'], fga: ['FGA', 'Field goals attempted'], ftm: ['FTM', 'Free throws made'], fta: ['FTA', 'Free throws attempted'], oreb: ['OREB', 'Offensive rebounds'], dreb: ['DREB', 'Defensive rebounds'],
   pra: ['PRA', 'Points + rebounds + assists'], pr: ['P+R', 'Points + rebounds'], pa: ['P+A', 'Points + assists'], ra: ['R+A', 'Rebounds + assists'], stocks: ['STK', 'Steals + blocks'], fp: ['FPTS', 'Fantasy points'], min: ['MIN', 'Minutes'], pm: ['+/-', 'Plus-minus'], pf: ['PF', 'Fouls'], q1: ['1Q', 'First-quarter points'], h1: ['1H', 'First-half points'],
 };
-const F = ['gi', 'side', 'min', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm', 'st', 'q1', 'h1'];
+const F = ['gi', 'side', 'min', 'fgm', 'fga', 'fg3m', 'fg3a', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pf', 'pm', 'st', 'q1', 'h1', 'q3', 'q4'];
 function loadLogs(y = D.season) {
   return load(`logs-${y}.json`, L => {
     L.games = L.games.map((g, i) => ({ i, id: g[0], date: g[1], h: g[2], a: g[3], hs: g[4], as: g[5], type: g[6], y }));
