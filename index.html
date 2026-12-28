@@ -94,13 +94,20 @@ input.ln{width:78px!important;min-height:38px;padding:4px 8px;text-align:right}d
 span.jr[aria-hidden]{display:inline-grid;gap:0;grid-template:100% / 100%;place-items:center}
 .jr>svg,.jr>img{grid-area:1/1;min-width:0;min-height:0}
 .jr>img,.team-logo{visibility:hidden}
-.jr>img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;box-sizing:border-box;border:2px solid;border-radius:50%!important;background:linear-gradient(145deg,#fff,#d7e1ef);box-shadow:0 0 0 1px #ffffffb3,0 1px 4px #08193433}
+.jr>img{
+  width:100%;height:auto;aspect-ratio:1;object-fit:cover;box-sizing:border-box;
+  border:2px solid var(--club);border-radius:50%!important;
+  background:radial-gradient(ellipse at 48% 24%,color-mix(in srgb,var(--club) 38%,#b4c6d8),color-mix(in srgb,var(--club) 76%,#10192b) 86%);
+  box-shadow:0 1px 3px #09172833,0 0 0 1px light-dark(#09172820,#f1ede54d)
+}
+.ph .jr>img,.cph .jr>img,.top1 .jr>img{box-shadow:0 0 0 1.5px #f7f2e48c,0 3px 8px #0003}
 .jr>img.ready,.team-logo.ready{visibility:visible}
 .jr:has(>img.ready)>svg{visibility:hidden}
 .tb{position:relative}
-.tb>.team-logo{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:contain;background:#fff}
-.ph .team-logo{display:block;background:#fff;border-radius:50%!important;width:clamp(36px,10vw,56px);height:auto}
-.ph .team-logo{aspect-ratio:1;padding:2px}
+.tb:has(>.team-logo.ready){background:transparent!important;color:transparent!important;box-shadow:none!important}
+.tb>.team-logo{position:absolute;inset:0;margin:auto;object-fit:contain;width:100%;height:120%;filter:drop-shadow(0 1px 1px light-dark(#10192b30,#faf4df47))}
+.tb.sm>.team-logo{height:140%}
+.ph .team-logo{display:block;width:clamp(48px,13vw,72px);height:auto;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 1px #fffd) drop-shadow(0 3px 4px #0004)}
 .jr{flex:none;width:32px;height:33px;align-self:center;filter:drop-shadow(0 1px 1px #0003)}.jr.big{width:92px;height:95px;filter:drop-shadow(0 6px 10px #0005)}.ld .top1 .jr.big{width:62px;height:64px}.dd .jr{width:28px;height:29px}.sw .jr{width:26px;height:27px}
 .tb{flex:none;display:inline-grid;place-items:center;min-width:42px;height:24px;border-radius:6px;font:700 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.03em;padding:0 5px;box-shadow:inset 0 0 0 1px #00000026}
 .radar{width:100%;max-width:300px;height:auto;display:block}.rdw{flex:0 1 270px;display:grid;place-items:center}.swr{align-items:center}.swr>div:not(.rdw){flex:1 1 260px}
@@ -150,7 +157,12 @@ a.fig{color:inherit;display:block}a.fig:hover{text-decoration:none}a.fig:hover b
 .road{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}.road a{display:grid;justify-items:center;gap:1px;border-radius:9px;padding:7px 4px;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.road a:hover{text-decoration:none;box-shadow:inset 0 0 0 2px var(--ink)}.road b{font:700 17px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}.road small{font-size:11px;color:var(--mute);white-space:nowrap}
 .lgd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:6px 14px}.lgd a{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--line);border-radius:4px;color:var(--ink)}.lgd a:hover{text-decoration:none;border-color:var(--ink)}.lgd .nm{flex:1;display:grid;min-width:0}.lgd .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgd small{color:var(--mute);font-size:12px}.lgd>a>b{font:700 20px/1 "Barlow Condensed",sans-serif}
 @media(min-width:760px){.tabs{position:sticky;top:var(--hh,84px);z-index:12;background:var(--bg)}}
-.potg span.fm{display:inline-flex;gap:4px;justify-self:start}.myt .fm.big{margin:6px 0 4px}.myt b u{font-size:inherit;margin-left:8px;opacity:.9}.myt .tb.big{box-shadow:0 2px 8px #0004}
+.potg span.fm{display:inline-flex;gap:4px;justify-self:start}.myt .fm.big{margin:6px 0 4px}.myt b u{font-size:inherit;margin-left:8px;opacity:.9}.myt .tb.big{width:clamp(60px,9vw,78px);min-width:0;height:auto;aspect-ratio:1;padding:0;box-shadow:none}
+.myt .tb.big>.team-logo{height:100%;filter:drop-shadow(0 2px 3px #0004)}
+.myt.potg{padding-right:24px}
+.myt.potg::after{width:5px}
+.myt .fm.big{max-width:100%}
+.myt .fm.big .fd{flex-shrink:1}
 .logo{display:inline-flex;align-items:center;gap:8px;font-size:27px;letter-spacing:.01em;text-transform:uppercase}.logo .mk{width:32px;height:32px;flex:none;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}.logo:hover .mk{transform:scale(1.1)}.logo b{color:var(--hot);font-weight:700}
 .eyb{display:inline-flex!important;align-items:center;gap:8px;font:700 15px/1 "Barlow Condensed",sans-serif!important;letter-spacing:.16em;text-transform:uppercase;background:#17120e;color:#fbeedd!important;border-radius:4px;padding:7px 13px 6px;margin:0 0 14px!important}.eyb::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff6a5c;animation:pulse 2s infinite}.eyb i{font-style:normal;font-weight:500;opacity:.75;letter-spacing:.06em;text-transform:none}
 @keyframes pulse{50%{opacity:.35}}@media(prefers-reduced-motion:reduce){.eyb::before{animation:none}.logo .mk{transition:none}}
@@ -310,7 +322,7 @@ html:not(.nomo) #view>.w>section:not(.in) i[style*="width"],html:not(.nomo) #vie
 <noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:18px/1.5 sans-serif"><h1>Stat Merchant</h1><p>Stat Merchant (statmerchant.net) is a free, searchable NBA stat database. Ask for any NBA stat in plain English and get player game logs, percentiles, hit rates, shot charts, team rankings and all-time records back to 1949-50. Stats update every day. The site needs JavaScript turned on.</p></div></noscript><main id="view"><div class="hero"><div class="w"><div><p class="eyb">Stat Merchant</p><h1>Ask for any NBA stat</h1><p id="boot">Loading this season’s numbers…</p></div><div></div></div></div></main>
 <button id="totop" aria-label="Back to top" data-tip="Back to top">↑</button><footer><div class="w"><p style="margin:0 0 10px"><a href="/players/">All players A to Z</a> &nbsp;·&nbsp; <a href="/teams/">All 30 teams</a></p><p class="fbr"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span><em>Every stat, in stock.</em></p><p id="asof"></p><p>Data: <a href="https://github.com/sportsdataverse/hoopR-nba-stats-data">sportsdataverse hoopR</a> (CC BY 4.0), compiled from NBA.com and ESPN box scores, play-by-play, tracking and injury reports. Seasons before 1996-97 come from Basketball-Reference data in two public collections: season totals from <a href="https://github.com/sumitrodatta/bball-reference-datasets">Sumitro Datta’s datasets</a>, and playoffs and big games from the box scores in <a href="https://github.com/royan963/nba-site-remade">royan963’s NBA history project</a>. Not affiliated with the NBA.</p></div></footer>
 <div id="tip" hidden></div>
-<script src="js/core.js?v=1798492539"></script><script src="js/ask.js?v=1798492539"></script><script src="js/ui.js?v=1798492539"></script><script src="js/views.js?v=1798492539"></script>
+<script src="js/core.js?v=1798492539"></script><script src="js/ask.js?v=1798492539"></script><script src="js/ui.js?v=1798500599"></script><script src="js/views.js?v=1798500599"></script>
 <script>(function k(){if(typeof D==='undefined'||!D.schedule||!D.T){return setTimeout(k,300)}if(document.querySelector('.tick'))return;var d=D.through,G=D.schedule.filter(function(g){return g.date===d&&g.hs!=null});var h=G.map(function(g){var w=g.hs>g.as;return '<a tabindex="-1" href="#g-'+g.id+'">'+(w?g.h:g.a)+' '+Math.max(g.hs,g.as)+'<b>/</b>'+(w?g.a:g.h)+' '+Math.min(g.hs,g.as)+'</a>'}).join('');var t=document.createElement('div');t.className='tick';t.setAttribute('aria-hidden','true');t.innerHTML='<div>'+h+h+'</div>';var hd=document.querySelector('header');if(hd)hd.after(t)})()</script><script>(function(){
 var OS=matchMedia('(prefers-reduced-motion:reduce)').matches,pref=null;try{pref=localStorage.getItem('sm-motion')}catch(e){}
 var RM=pref==='off'||(OS&&pref!=='on');document.documentElement.classList.toggle('nomo',RM);
