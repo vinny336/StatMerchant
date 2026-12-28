@@ -314,6 +314,35 @@ try:
     ONOFF = pd.DataFrame({'on': _on.where(_ok), 'off': _off.where(_ok), 'diff': (_on - _off).where(_ok)})
     print('on/off players:', int(_ok.sum()))
 except Exception as e_: print('on/off', e_)
+# with-or-without-you: every pair among each team's main players, four on/off combinations, from the same possessions
+try:
+    WOWY = {}
+    _ps = _ps.sort_values(['game_id', 'period', 'possession_number']).reset_index(drop=True)
+    _pe = _ps.groupby(['game_id', 'period']).end_seconds_remaining.shift(1)       # the clock when the previous possession ended
+    _pe = _pe.fillna(pd.Series(np.where(_ps.period <= 4, 720.0, 300.0), index=_ps.index))
+    _d = (_pe - _ps.end_seconds_remaining).clip(lower=0, upper=60).fillna(0).to_numpy()
+    _oc = _ps[[f'off_player_{i}' for i in range(1, 6)]].to_numpy(); _dc = _ps[[f'def_player_{i}' for i in range(1, 6)]].to_numpy()
+    _pt = _ps.points.to_numpy(); _3a = _ps.fg3a.to_numpy(); _3m = _ps.fg3m.to_numpy(); _ot = _ps.offense_team_id.to_numpy(); _dt = _ps.defense_team_id.to_numpy()
+    for tid in pd.unique(_ot):
+        ab = id2ab.get(int(tid))
+        if not ab: continue
+        mo, md = _ot == tid, _dt == tid
+        ids, cnt = np.unique(np.concatenate([_oc[mo].ravel(), _dc[md].ravel()]), return_counts=True)
+        top = [int(i) for i in ids[np.argsort(-cnt)][:11] if i == i]
+        Mo = np.stack([(_oc[mo] == i).any(axis=1) for i in top], axis=1); Md = np.stack([(_dc[md] == i).any(axis=1) for i in top], axis=1)
+        vo = [_pt[mo], np.ones(mo.sum()), _3m[mo], _3a[mo], _d[mo]]; vd = [_pt[md], np.ones(md.sum()), _3m[md], _3a[md], _d[md]]
+        tot = [int(vo[0].sum()), int(vo[1].sum()), int(vd[0].sum()), int(vd[1].sum())]
+        C = {}
+        for a_ in range(len(top)):
+            for b_ in range(a_ + 1, len(top)):
+                rows = []
+                for sa, sb in ((1, 1), (0, 0), (1, 0), (0, 1)):
+                    ko = (Mo[:, a_] == bool(sa)) & (Mo[:, b_] == bool(sb)); kd = (Md[:, a_] == bool(sa)) & (Md[:, b_] == bool(sb))
+                    rows.append([int(round(vo[4][ko].sum() + vd[4][kd].sum())), int(vo[0][ko].sum()), int(ko.sum()), int(vd[0][kd].sum()), int(kd.sum()), int(vo[2][ko].sum()), int(vo[3][ko].sum()), int(vd[2][kd].sum()), int(vd[3][kd].sum())])
+                C[f'{a_}-{b_}'] = rows
+        WOWY[ab] = dict(p=top, t=tot, c=C)
+    dump('wowy.json', dict(season=CUR, through=str(THROUGH) if 'THROUGH' in globals() else None, cols=['sec', 'pts', 'poss', 'opp_pts', 'opp_poss', 'fg3m', 'fg3a', 'opp_fg3m', 'opp_fg3a'], order=['both on', 'both off', 'first on', 'second on'], teams=WOWY))
+except Exception as e_: print('wowy', e_)
 cp = pb[(pb.is_clutch == True) & pb.game_id.astype(str).str.startswith('002')]
 clutch = cp.groupby('person_id').apply(lambda d: pd.Series(dict(pts=d.p.sum(), fgm=(d.is_made_shot == True).sum(), fga=((d.is_made_shot == True) | (d.is_missed_shot == True)).sum(), g=d.game_id.nunique())))
 bx = s27('player_boxscores'); starters = set(zip(bx[bx.position.fillna('') != ''].person_id, bx[bx.position.fillna('') != ''].game_id))
