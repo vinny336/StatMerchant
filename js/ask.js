@@ -46,6 +46,8 @@ function index() {
 
 function parse(q) {
   const ix = index(), P = { q, players: [], teams: [], opp: [], stats: [], conds: [], f: {}, alts: [], pos: '' }; let s = norm(q).replace(/ ball handlers? /, ' guards ').replace(/ wins above replacement /, ' war ').replace(/ highest scoring /, ' most points ');
+  P.when = / (when|whenever|if|in games (where|when|with|that)|stats?|averages?|averaging|numbers|record|splits?|shooting) /.test(s);
+  s = s.replace(/ (?:attempts?|attempting|attempted|takes?|taking|took|shoots?|shooting|shot|gets?|getting) ((?:at least |more than |over |under |fewer than |less than |at most )?\d+ ?(?:\+|or more|plus)?) ?(free throws?|fts?|threes?|3s|three pointers?|3 pointers?) /, (m, n, w) => ` ${n} ${/^f/.test(w) ? 'free throw attempts' : 'three point attempts'} `).replace(/ (?:scoring|scores?|scored|drops?|dropping|dropped) ((?:at least |more than |over |under |fewer than |less than |at most )?\d+ ?(?:\+|or more|plus)?) (?!points?|pts)/, ' $1 points ');
   const take = (re, fn) => { const m = s.match(re); if (!m) return null; s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g, ' '); if (s[0] !== ' ') s = ' ' + s; if (s.at(-1) !== ' ') s += ' '; fn?.(m); return m; };
   const has = re => re.test(s);
   /* who: without / with first, then names */
@@ -304,7 +306,8 @@ async function ask(q, quick) {
   /* ---- one player ---- */
   async function player(id) {
     const p = D.P.get(id), nm = pname(id), sn = nm.split(' ').slice(1).join(' ') || nm; if (!p) await hist();
-    if (conds.length && conds.every(c => GS[c.k]) && (P.bare || P.career || P.condGames || !p) && !P.season && !P.day && !P.span && await bigOK()) { // every such game of his career, from the big-games file
+    const whenQ = P.when && !P.hit && !P.bare && conds.length && conds.every(c => GS[c.k]);
+    if (!whenQ && conds.length && conds.every(c => GS[c.k]) && (P.bare || P.career || P.condGames || !p) && !P.season && !P.day && !P.span && await bigOK()) { // every such game of his career, from the big-games file
       const cs = conds.filter(c => GS[c.k]), k = cs[0].k, A = filt(D.big.all.filter(r => r.pid === id), { ...f, conds: cs }), w = cs.map(condSay).join(' and '), top = A.slice().sort((a, b) => b[k] - a[k] || (a.g.date < b.g.date ? -1 : 1));
       return res({ title: `${nm}: ${plural(A.length, 'game')} with ${w}`, kicker: `${f.type === 'P' ? 'Playoffs' : 'Regular season and playoffs'}, big games on file since 1949-50`, id, headline: A.length ? `Best: ${top[0][k]} ${gname(k).toLowerCase()} ${top[0].home ? 'vs' : 'at'} ${top[0].opp} on ${sd(top[0].g.date)}, ${top[0].g.date.slice(0, 4)}` : `None on file`, blocks: A.length ? [gameTable(top.slice(0, 25), k)] : [], note: A.length > 25 ? 'Showing the top 25.' : '', links: p ? [{ t: 'Player page', h: pLink(id) }] : [] });
     }
@@ -318,7 +321,9 @@ async function ask(q, quick) {
     }
     if (P.high && P.career && p) { await need(D.ex, loadExtras); const H = D.ex.highs[id], k = H[S0?.g] ? S0.g : 'pts', K = ['pts', 'reb', 'ast', 'fg3m', 'stl', 'blk'].filter(x => H[x]?.[0]); if (H[k]?.[0]) return res({ title: `${nm}: career highs`, id, headline: `Career high ${H[k][0][0]} ${gname(k).toLowerCase()} ${H[k][0][2]}, ${sd(H[k][0][1])}, ${H[k][0][1].slice(0, 4)}`, figs: [k, ...K.filter(x => x !== k)].map(x => ({ l: glab(x), v: String(H[x][0][0]), n: `${H[x][0][2]}, ${H[x][0][1].slice(0, 4)}` })), blocks: [tb(['Stat', 'Best', 'Second', 'Third'], K.map(x => [gname(x), ...[0, 1, 2].map(i => H[x][i] ? `${H[x][i][0]} (${H[x][i][2]}, ${sd(H[x][i][1])} ${H[x][i][1].slice(0, 4)})` : '')]))], note: 'Regular season and playoffs.', links: [{ t: 'Player page', h: pLink(id) }] }); }
     if (P.career && (opp.length || teams.length) && !P.season) { await hist(); P.span = clamp(Math.min(cur - LOGMIN + 1, seasonsOf(id).filter(r => r.type === 'R').length), 1, 11); P.career = 0; }
-    if (P.career || (!p && !P.season && !P.span)) return career(id);
+    if (whenQ && !P.season && !P.span && !/ (career|all time|ever|in his career|lifetime) /.test(norm(q))) P.career = 0;
+    if (whenQ && !P.season && !P.span && (P.career || !p)) { await hist(); const ys0 = [...new Set(seasonsOf(id).filter(r => r.type === 'R' && r.season >= LOGMIN).map(r => r.season))]; if (ys0.length) { P.whenYs = ys0; P.career = 0; } }
+    if (P.career || (!p && !P.season && !P.span && !P.whenYs)) return career(id);
     if (P.sched && !S0 && !conds.length && p && /next|schedule|upcoming|when/.test(norm(q))) return teamSched(p.team, nm);
     if (P.season && P.season < LOGMIN) return seasonLine(id, P.season);
     /* season-only stats: value, percentile, rank */
@@ -326,15 +331,24 @@ async function ask(q, quick) {
     if (p && (P.pctl || (P.lead && S0)) && !conds.length && !f.last) return profile(p, stats.filter(s => s.s).map(s => s.s));
     const ot = [...opp, ...teams.filter(t => t !== p?.team)]; if (ot.length) f.opp = ot; if (P.day) f.from = f.to = P.day;
     let ys = [P.season || cur]; if (P.span) ys = Array.from({ length: P.span }, (_, i) => cur - P.span + 1 + i); else if (f.type === 'P' && !P.season) ys = P.poYs || [cur - 1]; else if (f.opp && !P.season) ys = [cur - 2, cur - 1, cur];
-    if (!p && P.season == null && !P.poYs) ys = [...new Set((D.hist.by.get(id) || []).map(r => r.season))].filter(y => y >= LOGMIN).slice(-1); ys = ys.filter(y => y >= LOGMIN);
+    if (P.whenYs) ys = P.whenYs; else if (!p && P.season == null && !P.poYs) ys = [...new Set((D.hist.by.get(id) || []).map(r => r.season))].filter(y => y >= LOGMIN).slice(-1); ys = ys.filter(y => y >= LOGMIN);
     if (f.last && !P.season && !P.span && !f.type) { ys = [cur]; if (f.opp) ys = [cur - 3, cur - 2, cur - 1, cur]; }
     const mates = async (w, y) => { const L = await logs(y), t = new Set(rowsOf(L, id).map(r => r.team)); return rowsOf(L, w).some(r => t.has(r.team)); };
     if (f.without && !P.season && ys.length === 1 && ys[0] === cur) for (const w of f.without) if (!await mates(w, cur) && await mates(w, cur - 1)) ys = [cur - 1];
     if (f.without) for (const w of f.without) if (!await mates(w, ys.at(-1))) return res({ title: nm, headline: `${nm} and ${pname(w)} were not teammates in ${szn(ys.at(-1))}`, blocks: [], links: [{ t: 'Player page', h: pLink(id) }] });
-    const base = [], all = []; for (const y of ys) { const L = await logs(y); all.push(...rowsOf(L, id)); }
+    const base = [], all = []; await Promise.all(ys.map(y => logs(y))); for (const y of ys) { const L = await logs(y); all.push(...rowsOf(L, id)); }
     const reg = all.filter(r => f.type === 'P' || r.g.type !== 'P'), bf = { ...f, conds: [] }, rows = filt(reg, bf), sLab = ys.length > 1 ? [ys[0], ys.at(-1)] : ys[0]; base.push(...reg.filter(r => r.g.y === ys.at(-1)));
     const kick = say(f, Array.isArray(sLab) && sLab[0] === sLab.at(-1) ? sLab[0] : sLab);
     if (!rows.length) return res({ title: nm, kicker: kick, headline: P.day > D.through ? `Box scores are loaded through ${ld(D.through)}` : f.without && reg.length ? `${f.without.map(pname).join(' and ')} played in every game ${nm} has played with him` : `No ${nm} games match: ${kick}`, blocks: [], text: reg.length ? `He last played ${ld(reg.at(-1).g.date)}${reg.at(-1).g.y !== cur ? ', ' + reg.at(-1).g.date.slice(0, 4) : ''}.` : '', links: [{ t: 'Player page', h: pLink(id) }] });
+    if (whenQ) {
+      const cs = conds, w = cs.map(condSay).join(' and '), M = rows.filter(r => cs.every(c => OPS[c.op](r[c.k], c.v))), O = rows.filter(r => !M.includes(r)), a = agg(M), o = agg(O), ck = cs[0].k, rec = x => `${x.w}-${x.n - x.w}`, sh = x => `${pc(x.fgp)} / ${pc(x.fg3p)} / ${pc(x.ftp)}`;
+      if (!M.length) return res({ title: `${nm}: ${w}`, kicker: kick, id, headline: `No games with ${w} in ${plural(rows.length, 'game')}`, blocks: [], links: p ? [{ t: 'Full game log', h: pLink(id) + '-log' }] : [] });
+      const ks = [...new Set(['pts', 'reb', 'ast', 'fgp', 'fg3p', 'ftp', 'ts', 'min', ck])], row = (n, x) => [n, x.n, rec(x), f1(x.pts), f1(x.reb), f1(x.ast), pc(x.fgp), pc(x.fg3p), pc(x.ftp), pc(x.ts), f1(x.fga), f1(x.fg3a), f1(x.fta), f1(x.min)];
+      const blocks = []; if (O.length) blocks.push({ t: 'when', a, o, la: w, lo: 'His other games', ks: ['pts', 'reb', 'ast', 'fgp', 'fg3p', 'ftp', 'ts'] });
+      blocks.push({ t: 'table', cap: 'Side by side', cols: ['Games', 'GP', 'Record', 'PTS', 'REB', 'AST', 'FG%', '3P%', 'FT%', 'TS%', 'FGA', '3PA', 'FTA', 'MIN'], rows: [row(w[0].toUpperCase() + w.slice(1), a), ...(O.length ? [row('Other games', o), row('All games', agg(rows))] : [])] });
+      if (M.length > 2) blocks.push({ t: 'bars', k: 'pts', rows: M.slice(-25), line: agg(rows).pts }); blocks.push(gameTable(M.slice(-10).reverse(), ck));
+      return res({ title: `${nm}: ${w}`, kicker: kick, id, headline: `${f1(a.pts)} points on ${sh(a)} shooting in ${plural(a.n, 'game')}, team ${rec(a)}`, figs: ks.slice(0, 8).map(k => ({ l: glab(k), v: gfmt(k, a[k]), n: O.length ? `otherwise ${gfmt(k, o[k])}` : gname(k), b: k === 'pts' })), text: O.length ? `In his other ${plural(o.n, 'game')}: ${f1(o.pts)} points on ${sh(o)}, team ${rec(o)}. Shooting is FG / 3P / FT.` : 'That is every game in this stretch. Shooting is FG / 3P / FT.', blocks, note: M.length > 10 ? 'The table shows his 10 most recent of these games.' : '', links: p ? [{ t: 'Player page', h: pLink(id) }, { t: 'Full game log', h: pLink(id) + '-log' }] : [] });
+    }
     if (conds.length && conds.every(c => GS[c.k])) return hits(id, nm, rows, kick);
     if (P.high || (S0?.g && P.lead && GS[S0.g])) { const k = GS[S0?.g] ? S0.g : 'pts', A = rows.slice().sort((a, b) => b[k] - a[k]).slice(0, P.n || 10); return res({ title: `${nm}: best ${gname(k).toLowerCase()} games`, kicker: kick, headline: `High of ${A[0][k]} ${A[0].home ? 'vs' : 'at'} ${A[0].opp}, ${sd(A[0].g.date)}`, blocks: [gameTable(A, k)], links: [{ t: 'Full game log', h: pLink(id) + '-log' }] }); }
     if (S0?.g === 'td' || S0?.g === 'dd') { const A = rows.filter(r => r.dbl >= (S0.g === 'td' ? 3 : 2)); return res({ title: `${nm}: ${plural(A.length, S0.g === 'td' ? 'triple-double' : 'double-double')}`, kicker: kick, headline: `${A.length} in ${plural(rows.length, 'game')}`, blocks: A.length ? [gameTable(A.slice(-15).reverse(), 'pts')] : [] }); }

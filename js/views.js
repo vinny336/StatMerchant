@@ -17,7 +17,7 @@ let LASTA = '';
 let DEPTH = 0; addEventListener('hashchange', () => { DEPTH++; $('#back').hidden = false; route(); if (!/^#p-\d+-/.test(location.hash)) scrollTo(0, 0); });
 
 /* ---------------- home */
-const EX = ['Luka last 10 games', 'Jokic vs Embiid', 'Shai over 30.5 points', 'Tatum shooting splits vs teams over .500', 'Biggest upsets in NBA history', 'Best rim protectors', 'Players averaging 25+ points and 8+ rebounds', 'Who allows the most points to centers', 'Wemby percentiles', 'Curry threes vs Lakers', 'Triple doubles', 'LeBron career high'];
+const EX = ['Luka last 10 games', 'Jokic vs Embiid', 'Shai over 30.5 points', 'Tatum shooting splits vs teams over .500', 'Curry stats when shooting 16+ shots', 'Biggest upsets in NBA history', 'Best rim protectors', 'Players averaging 25+ points and 8+ rebounds', 'Who allows the most points to centers', 'Wemby percentiles', 'Curry threes vs Lakers', 'Triple doubles', 'LeBron career high'];
 async function vHome(r, live) {
   loadHist().then(() => { if (live() && !$('#aw-t')) vHome(r, live); }).catch(() => {});
   const L = await loadLogs(); if (!live()) return; const st = D.star, up = D.schedule.filter(g => g.hs == null && g.date >= nowDate()), nd = up[0]?.date, last = D.schedule.filter(g => g.date === D.through && g.hs != null);
