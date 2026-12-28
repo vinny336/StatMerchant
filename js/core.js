@@ -195,8 +195,8 @@ function histTotals(R, T = {}) { // career sums; each stat keeps the games it wa
   return T;
 }
 function hval(r, k) { if (r._p?.[k]) return r._p[k][1] ? r._p[k][0] / r._p[k][1] : null; if (HT.includes(k)) return r.gp && r[k] != null ? r[k] / (r._g?.[k] || r.gp) : null; if (k === 'fgp') return r.fga ? r.fgm / r.fga : null; if (k === 'fg3p') return r.fg3a ? r.fg3m / r.fg3a : null; if (k === 'ftp') return r.fta ? r.ftm / r.fta : null; if (k === 'nrtg') return r.ortg == null ? null : r.ortg - r.drtg; if (k === 'pra') return r.reb == null ? null : (r.pts + r.reb + r.ast) / r.gp; if (k === 'stocks') return r.stl == null ? null : (r.stl + r.blk) / r.gp; if (k === 'efg') return r.fga ? (r.fgm + .5 * r.fg3m) / r.fga : null; return r[k]; }
-const HK = ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m', 'fg3a', 'fgp', 'fg3p', 'ftp', 'ts', 'efg', 'usg', 'astp', 'rebp', 'ortg', 'drtg', 'nrtg', 'bpm', 'war', 'pie', 'pra', 'stocks', 'fga', 'fta', 'ftm', 'fgm', 'oreb', 'dreb', 'pm', 'pf'];
-const curHist = p => { const o = { id: p.id, season: D.season, type: 'R', team: p.team, gp: p.gp, w: p.w, min: p.min, age: p.age, cur: 1 }; for (const k of [...HT, 'ts', 'usg', 'astp', 'rebp', 'ortg', 'drtg', 'pie', 'bpm', 'war']) if (D.S[k]) o[k] = p.s[D.S[k].i]; return o; };
+const HK = ['pts', 'reb', 'ast', 'stl', 'blk', 'tov', 'fg3m', 'fg3a', 'fgp', 'fg3p', 'ftp', 'ts', 'efg', 'usg', 'astp', 'rebp', 'ortg', 'drtg', 'nrtg', 'bpm', 'rapm', 'orapm', 'drapm', 'war', 'pie', 'pra', 'stocks', 'fga', 'fta', 'ftm', 'fgm', 'oreb', 'dreb', 'pm', 'pf'];
+const curHist = p => { const o = { id: p.id, season: D.season, type: 'R', team: p.team, gp: p.gp, w: p.w, min: p.min, age: p.age, cur: 1 }; for (const k of [...HT, 'ts', 'usg', 'astp', 'rebp', 'ortg', 'drtg', 'pie', 'bpm', 'war', 'rapm', 'orapm', 'drapm']) if (D.S[k]) o[k] = p.s[D.S[k].i]; return o; };
 const seasonsOf = id => { const a = (D.hist?.by.get(id) || []).slice(); const p = D.P.get(id); if (p) a.push(curHist(p)); return a; };
 function hfmt(k, v) { return D.S[k] ? fmt(k, v) : f1(v); }
 

@@ -618,4 +618,13 @@ for _d in range(-1, 6):
         old_ = len(r) > 23 and r[23]; pts = r[25] if old_ else 2 * r[9] + r[11] + r[13]; reb = r[24] if old_ else r[15] + r[16]
         _c.append([hn.get(r[0]) or bn.get(r[0]), r[0], r[2], r[4], r[5], r[6], pts, reb, r[17], r[3]])
     OTD[_k[:2] + '-' + _k[2:]] = sorted([c for c in _c if c[0]], key=lambda c: -c[6])[:6]
-dump('history.json', dict(cols=['id', 'season', 'type', 'team'] + HC + ['reb'], names=hn, otd=OTD, rows=hr))
+# lineup-adjusted plus-minus by season, 1996-97 on (the same model as the current-season RAPM columns)
+RP = {}
+for y in range(1997, CUR):
+    try:
+        _i = rd(f'h/impact_{y}.parquet').drop_duplicates(['player_id', 'season_type'])
+        for r in _i.to_dict('records'): RP[(int(r['player_id']), y, 'P' if r['season_type'] == 'Playoffs' else 'R')] = [cl(r.get('adj_rapm'), 2), cl(r.get('o_adj_rapm'), 2), cl(r.get('d_adj_rapm'), 2)]
+    except Exception as e_: print('rapm history', y, e_)
+_n = 4 + len(HC) + 1  # rows from 1996-97 on are stored without the trailing total-rebounds column
+hr = [r + [None] * (_n - len(r)) + RP.get((r[0], r[1], r[2]), [None, None, None]) for r in hr]
+dump('history.json', dict(cols=['id', 'season', 'type', 'team'] + HC + ['reb', 'rapm', 'orapm', 'drapm'], names=hn, otd=OTD, rows=hr))
