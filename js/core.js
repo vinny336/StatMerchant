@@ -241,3 +241,24 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('nba.' 
 const THEMES = ['auto', 'light', 'dark'];
 function setTheme(t) { if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; const b = document.getElementById('thm'); if (b) { b.textContent = { auto: 'Auto', light: 'Light', dark: 'Dark' }[t]; b.setAttribute('aria-label', `Color theme: ${t}. Tap to change.`); } }
 const gameRows = (L, gi) => (L.byG ??= (() => { const m = new Map(); for (const r of allRows(L)) { let a = m.get(r.gi); if (!a) m.set(r.gi, a = []); a.push(r); } return m; })()).get(gi) || [];
+
+// Award ladders: an open formula from the numbers on this site, not a forecast of how voters will vote.
+function awards() {
+  if (D._aw) return D._aw;
+  const tg = t => D.T[t]?.gp || teamGames(), mpg = p => p.min / p.gp, v = (p, k) => { const x = val(p, k); return x == null || !isFinite(x) ? null : x; };
+  const z = (A, f) => { const X = A.map(f), ok = X.filter(x => x != null), m = sum(ok) / (ok.length || 1), sd = Math.sqrt(sum(ok.map(x => (x - m) ** 2)) / (ok.length || 1)) || 1; return new Map(A.map((p, i) => [p.id, X[i] == null ? -1 : (X[i] - m) / sd])); };
+  const ladder = (A, parts, n = 10) => { if (A.length < 3) return []; const Z = parts.map(([f]) => z(A, f)), R = A.map(p => ({ p, raw: sum(parts.map(([, w], i) => w * Z[i].get(p.id))) })).sort((a, b) => b.raw - a.raw).slice(0, n), lo = R.at(-1).raw, hi = R[0].raw; R.forEach(r => r.sc = hi > 0 ? Math.max(1, Math.round(r.raw / hi * 100)) : Math.round(100 - (hi - r.raw) / ((hi - lo) || 1) * 50)); return R; };
+  const P = D.players.filter(p => p.gp > 0 && p.min > 0), wp = p => { const t = D.T[p.team]; return t ? t.w / Math.max(1, t.w + t.l) : .5; };
+  const mvpPool = P.filter(p => p.gp >= tg(p.team) * .7 && mpg(p) >= 28), defPool = P.filter(p => p.gp >= tg(p.team) * .7 && mpg(p) >= 24), rk = P.filter(p => p.exp === 'R' && p.gp >= tg(p.team) * .4 && mpg(p) >= 12);
+  const last = p => (D.hist?.by.get(p.id) || []).filter(r => r.season === D.season - 1 && r.type === 'R' && r.team !== 'TOT'), prev = p => { const L = last(p); if (!L.length) return null; const T = {}; histTotals(L, T); return T.gp >= 25 ? T : null; };
+  const imp = P.filter(p => p.exp !== 'R' && p.gp >= tg(p.team) * .6 && mpg(p) >= 22 && prev(p)).map(p => { const o = prev(p), d = k => v(p, k) - hval(o, k); return { p, o, dp: d('pts'), dr: d('reb'), da: d('ast'), db: o.bpm == null ? 0 : v(p, 'bpm') - o.bpm, dm: mpg(p) - o.min / o.gp }; });
+  imp.forEach(x => x.raw = x.dp + .5 * (x.dr + x.da) + .8 * x.db); imp.sort((a, b) => b.raw - a.raw); const I = imp.slice(0, 10), ih = I[0]?.raw || 1; I.forEach(x => x.sc = Math.max(1, Math.round(x.raw / ih * 100)));
+  const clt = P.filter(p => (v(p, 'clta') || 0) >= 10);
+  return D._aw = [
+    { k: 'mvp', n: 'Most Valuable Player', s: 'MVP', rows: ladder(mvpPool, [[p => v(p, 'bpm'), .35], [p => v(p, 'war') / p.gp, .2], [p => v(p, 'rapm'), .1], [p => v(p, 'pts'), .15], [wp, .2]]), cols: ['pts', 'reb', 'ast', 'ts', 'bpm'], note: 'Box plus-minus 35%, team winning percentage 20%, wins above replacement per game 20%, points 15%, adjusted plus-minus 10%. At least 28 minutes a game and 70% of team games, close to the league’s 65-game rule.' },
+    { k: 'roy', n: 'Rookie of the Year', s: 'ROY', rows: ladder(rk, [[p => v(p, 'pts'), .4], [p => v(p, 'reb') + v(p, 'ast'), .2], [p => v(p, 'bpm'), .2], [mpg, .1], [p => v(p, 'ts'), .1]]), cols: ['pts', 'reb', 'ast', 'ts', 'bpm'], note: 'Points 40%, rebounds plus assists 20%, box plus-minus 20%, minutes 10%, true shooting 10%. First-year players with 12 or more minutes a game in 40% of team games.' },
+    { k: 'dpoy', n: 'Defensive Player of the Year', s: 'DPOY', rows: ladder(defPool, [[p => v(p, 'dbpm'), .35], [p => v(p, 'drapm'), .3], [p => v(p, 'stocks'), .2], [p => { const t = D.T[p.team]; return t ? -t.def_rtg : null; }, .15]]), cols: ['stl', 'blk', 'dbpm', 'drapm', 'dreb'], note: 'Defensive box plus-minus 35%, defensive adjusted plus-minus 30%, steals plus blocks 20%, team defensive rating 15%. At least 24 minutes a game and 70% of team games.' },
+    { k: 'mip', n: 'Most Improved Player', s: 'MIP', rows: I, imp: 1, cols: ['pts', 'reb', 'ast', 'bpm'], note: 'Change from last season: points, plus half the change in rebounds and assists, plus 0.8 times the change in box plus-minus. Needs 25 games last season and 22 minutes a game now. Rookies are left out.' },
+    { k: 'clutch', n: 'Clutch Player of the Year', s: 'Clutch', rows: ladder(clt, [[p => v(p, 'cltp'), .6], [p => v(p, 'cltfg'), .25], [wp, .15]]), cols: ['cltp', 'cltfg', 'clta', 'pts'], note: 'Clutch points 60%, clutch field goal percentage 25%, team winning percentage 15%. Clutch means the last five minutes of the fourth quarter or overtime with the score within five. At least 10 clutch shots.' }
+  ].filter(a => a.rows.length >= 3);
+}
