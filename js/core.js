@@ -244,7 +244,7 @@ const gameRows = (L, gi) => (L.byG ??= (() => { const m = new Map(); for (const 
 
 // Award ladders: an open formula from the numbers on this site, not a forecast of how voters will vote.
 function awards() {
-  if (D._aw) return D._aw;
+  if (D._aw && D._awH === !!D.hist) return D._aw; D._awH = !!D.hist;
   const tg = t => D.T[t]?.gp || teamGames(), mpg = p => p.min / p.gp, v = (p, k) => { const x = val(p, k); return x == null || !isFinite(x) ? null : x; };
   const z = (A, f) => { const X = A.map(f), ok = X.filter(x => x != null), m = sum(ok) / (ok.length || 1), sd = Math.sqrt(sum(ok.map(x => (x - m) ** 2)) / (ok.length || 1)) || 1; return new Map(A.map((p, i) => [p.id, X[i] == null ? -1 : (X[i] - m) / sd])); };
   const ladder = (A, parts, n = 10) => { if (A.length < 3) return []; const Z = parts.map(([f]) => z(A, f)), R = A.map(p => ({ p, raw: sum(parts.map(([, w], i) => w * Z[i].get(p.id))) })).sort((a, b) => b.raw - a.raw).slice(0, n), lo = R.at(-1).raw, hi = R[0].raw; R.forEach(r => r.sc = hi > 0 ? Math.max(1, Math.round(r.raw / hi * 100)) : Math.round(100 - (hi - r.raw) / ((hi - lo) || 1) * 50)); return R; };
