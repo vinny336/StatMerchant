@@ -267,3 +267,21 @@ function awards() {
     { k: 'clutch', n: 'Clutch Player of the Year', s: 'Clutch', rows: ladder(clt, [[p => v(p, 'cltp'), .6], [p => v(p, 'cltfg'), .25], [wp, .15]]), cols: ['cltp', 'cltfg', 'clta', 'pts'], note: 'Clutch points 60%, clutch field goal percentage 25%, team winning percentage 15%. Clutch means the last five minutes of the fourth quarter or overtime with the score within five. At least 10 clutch shots.' }
   ].filter(a => a.rows.length >= 3);
 }
+
+/* Milestones: career totals for everyone, then where each active player stands on the all-time lists and which round number is next. */
+const MSTATS = [['pts', 'Points', 1000, 10000], ['reb', 'Rebounds', 1000, 5000], ['ast', 'Assists', 1000, 3000], ['fg3m', 'Threes', 250, 1000], ['stl', 'Steals', 250, 1000], ['blk', 'Blocks', 250, 750], ['gp', 'Games', 100, 900]];
+function milestones() {
+  if (D.hist.ms) return D.hist.ms;
+  const ids = [...new Set([...D.hist.by.keys(), ...D.players.map(p => p.id)])], C = new Map();
+  for (const id of ids) { const R = seasonsOf(id).filter(x => x.type === 'R'); if (R.length) C.set(id, histTotals(R, { id })); }
+  const out = { by: {}, round: [] };
+  for (const [k, n, step, min] of MSTATS) {
+    const A = [...C.values()].filter(t => t[k] > 0).sort((a, b) => b[k] - a[k]), L = [];
+    A.forEach((t, i) => { const p = D.P.get(t.id); if (!p || !p.gp) return; const rate = k === 'gp' ? 1 : val(p, k) || 0, left = Math.max(0, 82 - (D.T[p.team]?.gp || 0)), ahead = i ? A[i - 1] : null, gap = ahead ? ahead[k] - t[k] + 1 : null, gA = gap && rate > 0 ? gap / rate : null;
+      if (i < 100) L.push({ p, rank: i + 1, tot: t[k], ahead, gap, games: gA, soon: gA != null && gA <= left, behind: A[i + 1] });
+      if (t[k] >= min * .9) { const nx = Math.ceil((t[k] + 1) / step) * step, need = nx - t[k], g = rate > 0 ? need / rate : null; if (nx >= min && g != null && g <= left) out.round.push({ p, k, n, nx, need, games: g, tot: t[k] }); } });
+    out.by[k] = { n, list: L, all: A };
+  }
+  out.round.sort((a, b) => a.games - b.games);
+  return D.hist.ms = out;
+}
