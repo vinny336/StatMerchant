@@ -154,6 +154,7 @@ async function ask(q, quick) {
   let nl = 0; const need = async (ok, f) => { if (ok) return; if (quick && ++nl > 3) throw new Slow(); await f(); };
   const logs = async y => { await need(D.logs[y], () => loadLogs(y)); return D.logs[y]; }, hist = () => need(D.hist, loadHist);
   if (!q.trim()) return { ok: false };
+  { const lr = await loreAnswer(q, o => ({ ok: true, alts: [], ...o })); if (lr) return lr; }
   let P = parse(q);
   if (!D.hist && (P.needHist || P.fixed || !P.players.length && (P.left.length || P.season || P.career))) { await hist(); P = parse(q); }
   const { players: pl, teams, opp, stats, conds, f } = P, gs = stats.filter(s => s.g), S0 = stats[0];
@@ -395,3 +396,37 @@ const teamGameTable = r => tb(['Date', 'Opponent', 'Result', 'Score', '3PM', 'RE
 const injTable = L => tb(['Player', 'Team', 'Status', 'Reason', 'Report'], L.map(i => [{ v: i[1], h: D.P.has(i[0]) ? '#p-' + i[0] : null }, i[2], i[3], i[4], sd(i[6])]));
 const lineupTable = L => tb(['Lineup', 'Team', 'GP', 'MIN', 'Off', 'Def', 'Net'], L.map(l => [{ v: l[2].map(i => pname(i).split(' ').slice(1).join(' ') || pname(i)).join(', '), wide: 1 }, l[0], l[3], Math.round(l[5] / 3000), f1(l[7]), f1(l[8]), { v: sg(l[9]), b: 1 }]));
 const histTable = R => { const ks = ['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'fgp', 'fg3p', 'ftp', 'ts', 'usg', 'bpm', 'war']; return tb(['Season', 'Team', 'GP', 'MIN', ...ks.map(glab)], R.map(r => [szn(r.season) + (r.type === 'P' ? ' PO' : ''), r.team, r.gp, f1(r.min / r.gp), ...ks.map(k => hfmt(k, hval(r, k)))])); };
+
+/* league-history questions answered from every game result (data/lore.json) */
+function loreKey(q) {
+  const n = norm(q), has = r => r.test(n);
+  if (has(/ (goat|g o a t|greatest of all time|greatest player|best player (ever|of all time|in history)|greatest ever) /)) return ['goat'];
+  if (has(/ upsets? /)) return [has(/ (regular season|single game|one game|games?) /) && !has(/ (playoffs?|series|postseason) /) ? 'gupsets' : 'upsets', has(/ (playoffs?|series|postseason) /) ? null : 'gupsets'];
+  if (has(/ (blowouts?|most lopsided|largest (margin|win|victory)|biggest (margin|win|victory|wins|loss|losses|beatdown)s?|worst (loss|losses|beating)) /)) return ['blowouts'];
+  if (has(/ lowest scoring (games?|ever) /) || has(/ fewest points in a game /)) return ['lowest'];
+  if (has(/ (most|highest) points? (scored )?(in a game )?by a team /) || has(/ team (scoring|points?) record /) || has(/ most points a team /)) return ['teamhigh'];
+  if (has(/ (highest|most) scoring games? /) || has(/ most (combined|total) points /)) return ['highest'];
+  if (has(/ (losing|loss) streaks? /) || has(/ most (consecutive|straight) losses /) || has(/ most losses in a row /)) return ['lstreak'];
+  if (has(/ (win|winning) streaks? /) || has(/ most (consecutive|straight) wins /) || has(/ most wins in a row /)) return ['wstreak'];
+  if (has(/ (worst|fewest wins|most losses) /) && has(/ (records?|seasons?|teams?|wins|losses) /) && has(/ (ever|history|all time|of all time|in a season|single season) /) && !has(/ (player|points|rebounds|assists|shooting|defense) /)) return ['worst'];
+  if (has(/ (best|most wins|greatest) /) && has(/ (records?|regular seasons?|wins) /) && has(/ (ever|history|all time|of all time|in a season|single season) /) && !has(/ (player|points|rebounds|assists|shooting|defense|coach|replacement|war|win shares|shares) /)) return ['best'];
+  if (has(/ (best|greatest) teams? (ever|of all time|in (nba )?history) /)) return ['best'];
+  if (has(/ most (championships|titles|rings|chips|banners) /) && !has(/ (player|players|coach|who has) /)) return ['titles'];
+  const yr = n.match(/ ((?:19|20)\d\d)(?: (\d\d))? /), champ = has(/ (finals|championship|champions?|champs?|title|won it all|chip) /);
+  if (champ && has(/ (who|won|win|winner|winners|champions?|champs?|list|every|all|last|reigning|defending) /)) return ['champs', null, yr ? (yr[2] ? +yr[1] + 1 : +yr[1]) : has(/ (last|reigning|defending|current|most recent) /) ? 'last' : null];
+  return null;
+}
+async function loreAnswer(q, res) {
+  const K = loreKey(q); if (!K) return null; const [k, k2, yr] = K;
+  if (k === 'goat') return res({ title: 'The greatest of all time', kicker: 'No stat settles this one', headline: 'That’s an argument, not a number. The site can line the cases up side by side', blocks: [], text: 'Start with LeBron James against Michael Jordan across their whole careers, then swap in anyone else. The Records page has the all-time lists.', links: [{ t: 'LeBron vs Jordan, careers', h: '#careers' }, { t: 'All-time records', h: '#records' }] });
+  await loadLore(); const L = D.lore, T = L[k]; if (!T) return null; const blk = x => ({ t: 'table', cap: x.cap, cols: x.cols, rows: x.rows }), r0 = T.rows[0];
+  if (k === 'champs') {
+    const y = yr === 'last' ? Math.max(...Object.keys(T.by).map(Number)) : yr, c = y && T.by[y];
+    if (y && !c) return res({ title: 'NBA champions', kicker: T.kicker, headline: `No champion on file for ${y}`, blocks: [blk(T)], text: `The list runs through ${L.through}. A year means the season that ended in it, so 2016 is the 2015-16 season.` });
+    if (c) return res({ title: `${szn(y)} NBA champion`, kicker: 'The Finals', headline: `${c[0]} beat the ${c[1]}, ${c[2]}`, blocks: [blk({ ...T, cap: 'Every champion' })], text: `${c[0]} went ${c[3]} in the regular season.`, links: [{ t: 'Most championships', q: 'most championships' }] });
+    return res({ title: T.title, kicker: T.kicker, headline: `${r0[1]} are the most recent champions (${r0[0]})`, blocks: [blk(T)], links: [{ t: 'Most championships', q: 'most championships' }] });
+  }
+  const H = { upsets: () => `${r0[1]} over ${r0[3]}, ${r0[0]}: a ${r0[2]} team beat a ${r0[4]} team`, gupsets: () => `${r0[1]} (${r0[2]}) beat ${r0[3]} (${r0[4]}), ${r0[5]}, on ${r0[0]}`, blowouts: () => `${r0[1]} ${r0[3]} over ${r0[2]}, a ${r0[4]}-point win on ${r0[0]}`, highest: () => `${r0[1]} ${r0[3]} over ${r0[2]}: ${r0[4]} points on ${r0[0]}`, lowest: () => `${r0[1]} ${r0[3]} over ${r0[2]}: ${r0[4]} points on ${r0[0]}`, teamhigh: () => `${r0[1]} scored ${r0[3].split('-')[0]} against ${r0[2]} on ${r0[0]}`, wstreak: () => `${r0[0]}, ${r0[2]} straight wins in ${r0[1]}`, lstreak: () => `${r0[0]}, ${r0[2]} straight losses in ${r0[1]}`, best: () => `${r0[0]}, ${r0[2]} in ${r0[1]}`, worst: () => `${r0[0]}, ${r0[2]} in ${r0[1]}`, titles: () => `${r0[0]} with ${r0[1]}, ahead of the ${T.rows[1][0]} (${T.rows[1][1]})` };
+  const blocks = [blk(T)]; if (k2 && k2 !== k && L[k2]) blocks.push(blk({ ...L[k2], cap: L[k2].title }));
+  return res({ title: T.title, kicker: T.kicker, headline: H[k](), blocks, text: [T.note, k2 && k2 !== k && L[k2] ? L[k2].note : ''].filter(Boolean).join(' ') + ` Covers completed seasons through ${L.through}.` });
+}

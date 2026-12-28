@@ -15,6 +15,7 @@ async function getJSON(name, onBytes) {
   return JSON.parse(await new Blob(parts).text());
 }
 const once = {};
+const loadLore = () => load('lore.json', x => D.lore = x);
 const load = (name, f) => once[name] ??= getJSON(name).then(f).catch(e => { delete once[name]; throw e; });
 
 async function loadCore(onBytes) {
