@@ -120,8 +120,13 @@ function mk(L, r, pid) {
   o.team = o.side ? g.a : g.h; o.opp = o.side ? g.h : g.a; o.home = !o.side; o.win = o.side ? g.as > g.hs : g.hs > g.as; o.ts = o.side ? g.as : g.hs; o.os = o.side ? g.hs : g.as;
   o.pts = 2 * o.fgm + o.fg3m + o.ftm; o.reb = o.oreb + o.dreb; o.pra = o.pts + o.reb + o.ast; o.pr = o.pts + o.reb; o.pa = o.pts + o.ast; o.ra = o.reb + o.ast; o.stocks = o.stl + o.blk;
   o.fp = o.pts + 1.2 * o.reb + 1.5 * o.ast + 3 * o.stocks - o.tov; o.rest = L.rest[g.i + o.team]; o.dbl = [o.pts, o.reb, o.ast, o.stl, o.blk].filter(x => x >= 10).length;
-  return o;
+  o.L = L; return o;
 }
+/* Net rating for one game. A team's is exact: points for and against per 100 possessions, with possessions estimated from the box score.
+   A player's is his plus-minus per 100 of the possessions he was on the floor for, estimated from his minutes and the game's pace. */
+function gposs(L, gi) { L.pc ??= {}; if (gi in L.pc) return L.pc[gi]; const g = L.games[gi], P = [g.h, g.a].map(t => teamRows(L, t).find(r => r.gi === gi)).filter(Boolean).map(r => r.fga + .44 * r.fta - r.oreb + r.tov); return L.pc[gi] = P.length ? sum(P) / P.length : null; }
+function gnet(r) { if (r._n !== undefined) return r._n; const L = r.L, ps = L && gposs(L, r.gi); if (!ps) return r._n = null; if (typeof r.pid === 'string') return r._n = { team: 1, poss: ps, o: r.ts / ps * 100, d: r.os / ps * 100, n: (r.ts - r.os) / ps * 100 }; const tm = teamRows(L, r.team).find(x => x.gi === r.gi)?.min || 240, on = ps * r.min / (tm / 5); return r._n = r.min >= 8 && on > 0 ? { poss: on, n: r.pm / on * 100 } : null; }
+const netOf = R => { const A = R.map(r => [r, gnet(r)]).filter(x => x[1]), ps = sum(A.map(x => x[1].poss)); return ps ? sum(A.map(([r, n]) => n.team ? r.ts - r.os : r.pm)) / ps * 100 : null; };
 function rowsOf(L, pid) { let r = L.cache.get(pid); if (!r) L.cache.set(pid, r = (L.players[pid] || []).map(x => mk(L, x, pid))); return r; }
 function teamRows(L, ab) { return L.cache.get(ab) || (L.cache.set(ab, (L.teams[ab] || []).map(x => mk(L, x, ab))), L.cache.get(ab)); }
 const allRows = L => L.all ??= Object.keys(L.players).flatMap(p => rowsOf(L, +p));
