@@ -79,6 +79,8 @@ function parse(q) {
   }
   s = ' ' + out.join(' ') + ' ';
   if (P.f.without && !P.players.length && has(/ (when|if) /) === false && P.teams.length === 0) { P.players.push(P.f.without[0]); }
+  if (P.teams.length === 1 && P.players.length === 1 && !P.f.without && !P.f.with && / (when|if|with|games) .*(out|sitting|sits|misses|missing|injured|hurt|doesnt play|does not play|didnt play) /.test(norm(q))) { P.f.without = [P.players.pop()]; P.inj = 0; take(/ (is |are |was )?(out|sitting|sits|misses|missing|injured|hurt|doesnt play|does not play|didnt play) /); }
+  if (P.teams.length === 1 && P.players.length === 1 && !P.f.without && !P.f.with) { const nq = norm(q), m = nq.match(/ (with|when|if|w|in games|games) /), toks = norm(pname(P.players[0])).trim().split(' ').filter(w => w.length > 2); if (m && m.index > 0 && nq.slice(0, m.index).trim() && !toks.some(w => nq.slice(0, m.index + 1).includes(' ' + w + ' ')) && !/ (out|sitting|sits|misses|missing|injured|hurt|doesnt play|does not play|didnt play) /.test(nq)) { P.f.with = [P.players.pop()]; take(/ (in )?(the )?games? (where |when |that )?/); take(/ (is |are |was )?(plays|playing|played|in the lineup|is in|suits up|active|available|healthy) /); } }
   if (P.players.length === 2 && has(/ (when|if) \u0002 (is |are |was )?(out|sitting|off|sits|misses|missing|injured|hurt|doesnt play|does not play|didnt play) /)) { P.f.without = [P.players.pop()]; take(/ (when|if) \u0002 (is |are |was )?(out|sitting|off|sits|misses|missing|injured|hurt|doesnt play|does not play|didnt play) /); }
   /* when */
   take(/ (?:in |during |of )?(?:the )?((?:19|20)\d\d) (\d\d) (?:season )?(?!\+|\.|%|point|pts)/, m => { if ((+m[1] + 1) % 100 === +m[2]) P.season = +m[1] + 1; });
