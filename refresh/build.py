@@ -432,6 +432,10 @@ add('ast2','2ND AST','Secondary assists',G,T,pm.passing_secondary_ast); add('pas
 add('touch','TCH','Touches',G,T,pm.possessions_touches,good=0); add('top','TOP','Time of possession (minutes)',G,T,pm.possessions_time_of_poss,good=0)
 add('sectch','SEC/TCH','Seconds per touch',G,R,pm.possessions_avg_sec_per_touch,2,0); add('drbtch','DRB/TCH','Dribbles per touch',G,R,pm.possessions_avg_drib_per_touch,2,0)
 add('drv','DRV','Drives',G,T,pm.drives_drives); add('drvp','DRV PTS','Points on drives',G,T,pm.drives_drive_pts); add('drvfg','DRV FG%','FG% on drives',G,P,pm.drives_drive_fg_pct,q=['drv',50])
+add('drvfga','DRV FGA','Shots on drives',G,T,pm.drives_drive_fga); add('drvfta','DRV FTA','Free throw attempts on drives',G,T,pm.drives_drive_fta); add('drvast','DRV AST','Assists on drives',G,T,pm.drives_drive_ast)
+add('drvtov','DRV TOV','Turnovers on drives',G,T,pm.drives_drive_tov,good=-1); add('drvpass','DRV PASS','Passes out of drives',G,T,pm.drives_drive_passes)
+add('drvft','DRV FT%','FT% on drives',G,P,pm.drives_drive_ft_pct,q=['drvfta',20]); add('drvppd','PTS/DRV','Points per drive',G,R,pm.drives_drive_pts/pm.drives_drives.replace(0,np.nan),2,q=['drv',50],desc='Points scored on drives divided by drives. Needs 50 drives.')
+add('drvastp','DRV AST%','Assist rate on drives',G,P,pm.drives_drive_ast_pct,q=['drv',50],desc='Share of drives that end in an assist. Needs 50 drives.'); add('drvtovp','DRV TOV%','Turnover rate on drives',G,P,pm.drives_drive_tov_pct,good=-1,q=['drv',50],desc='Share of drives that end in a turnover. Needs 50 drives.')
 add('ptch','PNT TCH','Paint touches',G,T,pm.painttouch_paint_touches,good=0); add('postch','POST','Post touches',G,T,pm.posttouch_post_touches,good=0)
 G = 'Scoring profile'
 add('ptsp','PITP','Points in the paint',G,T,pm.misc_pts_paint); add('ptsfb','FB PTS','Fast break points',G,T,pm.misc_pts_fb); add('pts2c','2ND PTS','Second chance points',G,T,pm.misc_pts_2_nd_chance); add('ptsto','PTS/TO','Points off turnovers',G,T,pm.misc_pts_off_tov)

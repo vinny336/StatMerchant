@@ -17,6 +17,7 @@ async function getJSON(name, onBytes) {
 const once = {};
 const loadLore = () => load('lore.json', x => D.lore = x), loadAwards = () => load('awards.json', x => D.aw = x), loadHonors = () => load('honors.json', x => D.hon = x), loadWowy = () => load('wowy.json', x => D.wowy = x),
   loadClutch = () => once._clu ??= Promise.all([getJSON('clutch.json').catch(() => ({ players: {} })), getJSON('clutch-cur.json').catch(() => ({ players: {} }))]).then(([a, b]) => { const M = new Map(); for (const src of [a, b]) for (const [id, R] of Object.entries(src.players || {})) { const cur = M.get(+id) || []; for (const r of R) if (!cur.some(x => x[0] === r[0] && x[1] === r[1])) cur.push(r); M.set(+id, cur); } for (const R of M.values()) R.sort((x, y) => x[0] - y[0]); D.clu = M; return M; }),
+  loadFinals = () => load('finals.json', x => D.fin = x),
   loadContracts = () => once._con ??= getJSON('contracts.json').then(x => D.con = x).catch(() => D.con = null);
 const load = (name, f) => once[name] ??= getJSON(name).then(f).catch(e => { delete once[name]; throw e; });
 
