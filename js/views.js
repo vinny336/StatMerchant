@@ -11,7 +11,7 @@ async function route() {
   const f = { tonight: (...a) => PROJ_ON ? vTonight(...a) : (location.replace('#games'), null), l: vLegend, records: vRecords, home: vHome, ask: vAsk, p: vPlayer, players: vPlayers, t: vTeam, teams: vTeams, games: vGames, g: vGame, compare: vCompare, careers: vCareers, finder: vFinder, explore: vExplore, glossary: vGlossary, me: vMe, awards: vAwards, milestones: vMilestones, playoffs: vPlayoffs }[a] || vHome; meBadge();
   const slow = setTimeout(() => { if (me === RID) view.innerHTML = '<div class="w bad"><p>Loading…</p></div>'; }, 180);
   try { await f(r, () => me === RID); } catch (e) { console.error(e); if (me === RID) view.innerHTML = `<div class="w bad"><h2>That didn’t load</h2><p class="mute">Check the connection and try again.</p><button class="btn" id="retry">Try again</button></div>`; $('#retry')?.addEventListener('click', route); }
-  clearTimeout(slow); if (me === RID && !matchMedia('(prefers-reduced-motion:reduce)').matches && a !== LASTA) view.animate([{ opacity: .35, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); LASTA = a;
+  clearTimeout(slow); if (me === RID && !document.documentElement.classList.contains('nomo') && a !== LASTA) view.animate([{ opacity: .35, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); LASTA = a;
 }
 let LASTA = '';
 let DEPTH = 0; addEventListener('hashchange', () => { DEPTH++; $('#back').hidden = false; route(); if (!/^#p-\d+-/.test(location.hash)) scrollTo(0, 0); });
