@@ -103,7 +103,9 @@ const tint = q => q == null ? '' : `background:color-mix(in srgb,${pcol(q)} ${Ma
 const POSN = { G: 'Guards', F: 'Forwards', C: 'Centers' };
 // Five positions. The league roster only says G, F, C or a mix (F-C, G-F), so PG to C is an estimate from that listing, height and assist rate.
 const POS5N = { PG: 'Point guards', SG: 'Shooting guards', SF: 'Small forwards', PF: 'Power forwards', C: 'Centers' };
-function pos5(p) { if (p._p5) return p._p5; const z = String(p.pos2 || p.pos || ''), m = /^(\d+)-(\d+)/.exec(p.ht || ''), h = m ? +m[1] * 12 + +m[2] : 78, ar = D.S.astp ? (val(p, 'astp') ?? 0) : 0, as = D.S.ast ? (val(p, 'ast') ?? 0) : 0, lead = ar >= .24 || as >= 6;
+// hand corrections where the estimate lands on the wrong spot
+const POS5_FIX = { 1642843: 'SF', 1630532: 'SF' }, POS5S = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' };
+function pos5(p) { if (p._p5) return p._p5; if (POS5_FIX[p.id]) return p._p5 = POS5_FIX[p.id]; const z = String(p.pos2 || p.pos || ''), m = /^(\d+)-(\d+)/.exec(p.ht || ''), h = m ? +m[1] * 12 + +m[2] : 78, ar = D.S.astp ? (val(p, 'astp') ?? 0) : 0, as = D.S.ast ? (val(p, 'ast') ?? 0) : 0, lead = ar >= .24 || as >= 6;
   const r = z === 'C' || z === 'C-F' ? (z === 'C-F' && h <= 80 ? 'PF' : 'C') : z === 'F-C' ? (h >= 83 || (D.S.rebp && (val(p, 'rebp') ?? 0) >= .17) ? 'C' : 'PF') : z === 'G' ? (lead || (h <= 75 && ar >= .17) ? 'PG' : 'SG') : z === 'G-F' ? (lead && h <= 79 ? 'PG' : h >= 80 ? 'SF' : 'SG') : z === 'F-G' ? (ar >= .36 ? 'PG' : h >= 79 ? 'SF' : 'SG') : z === 'F' ? (h >= 82 || (+p.wt >= 245 && h <= 81) ? 'PF' : h <= 80 ? 'SF' : (D.S.rebp && (val(p, 'rebp') ?? 0) >= .115 ? 'PF' : 'SF')) : p.pos === 'G' ? 'SG' : p.pos === 'C' ? 'C' : 'SF'; return p._p5 = r; }
 const posIs = (p, k) => !k || (k === 'G' || k === 'F' ? p.pos === k : pos5(p) === (k === 'C5' ? 'C' : k));
 const TEAM_KEYS = [

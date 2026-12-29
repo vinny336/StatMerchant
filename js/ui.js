@@ -497,7 +497,7 @@ function drawSharePortrait(x, img, p, t, HF, BF, stint) {
   x.textAlign = 'center'; x.fillStyle = '#fff';
   x.font = `800 32px ${HF}`;
   x.fillText(`${t.city} ${t.name}`.toUpperCase(), 1025, 485, 300);
-  const pos = { G: 'Guard', F: 'Forward', C: 'Center' }[p.pos];
+  const pos = ({ PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' })[pos5(p)];
   x.font = `600 22px ${BF}`; x.fillStyle = '#dfe3eb';
   const details = stint ? [pos, p.ht ? String(p.ht).replace('-', '′') + '″' : ''] : [p.num != null && p.num !== '' ? '#' + p.num : '', pos, p.ht ? String(p.ht).replace('-', '′') + '″' : '', p.age ? 'Age ' + p.age : ''];
   x.fillText(details.filter(Boolean).join('  ·  '), 1025, 524, 300);
@@ -525,7 +525,7 @@ async function answerImage(a) {
       x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 26; x.shadowOffsetY = 10; x.beginPath(); x.moveTo(jx - jw * .30, jy); x.quadraticCurveTo(jx, jy + jh * .22, jx + jw * .30, jy); x.lineTo(jx + jw * .46, jy + jh * .02); x.quadraticCurveTo(jx + jw * .36, jy + jh * .30, jx + jw * .5, jy + jh * .42); x.lineTo(jx + jw * .5, jy + jh); x.lineTo(jx - jw * .5, jy + jh); x.lineTo(jx - jw * .5, jy + jh * .42); x.quadraticCurveTo(jx - jw * .36, jy + jh * .30, jx - jw * .46, jy + jh * .02); x.closePath(); x.fillStyle = body; x.fill(); x.restore();
       x.lineWidth = 9; x.strokeStyle = trim; x.lineJoin = 'round'; x.beginPath(); x.moveTo(jx - jw * .30, jy + 3); x.quadraticCurveTo(jx, jy + jh * .22 + 3, jx + jw * .30, jy + 3); x.stroke(); x.beginPath(); x.moveTo(jx + jw * .46, jy + jh * .03); x.quadraticCurveTo(jx + jw * .36, jy + jh * .30, jx + jw * .5 - 3, jy + jh * .42); x.stroke(); x.beginPath(); x.moveTo(jx - jw * .46, jy + jh * .03); x.quadraticCurveTo(jx - jw * .36, jy + jh * .30, jx - jw * .5 + 3, jy + jh * .42); x.stroke(); x.fillStyle = trim; x.fillRect(jx - jw * .5, jy + jh - 14, jw, 14);
       x.textAlign = 'center'; x.fillStyle = numc; x.font = `800 30px ${HF}`; x.fillText(p.team, jx, jy + jh * .40); let ns = 150; do { x.font = `800 ${ns}px ${HF}`; ns -= 6; } while (ns > 60 && x.measureText(String(p.num || '')).width > jw * .72); x.fillText(String(p.num ?? ''), jx, jy + jh * .86);
-      x.fillStyle = lum(c1) > .55 ? '#17120e' : '#fff'; x.font = `800 30px ${HF}`; x.fillText(fit0(`${t.city} ${t.name}`.toUpperCase(), 300), jx, jy + jh + 62); x.font = `600 21px ${BF}`; x.globalAlpha = .85; x.fillText([{ G: 'Guard', F: 'Forward', C: 'Center' }[p.pos], p.ht ? String(p.ht).replace('-', '′') + '″' : '', p.age ? 'Age ' + p.age : ''].filter(Boolean).join('  ·  '), jx, jy + jh + 94); x.globalAlpha = 1; x.textAlign = 'left';
+      x.fillStyle = lum(c1) > .55 ? '#17120e' : '#fff'; x.font = `800 30px ${HF}`; x.fillText(fit0(`${t.city} ${t.name}`.toUpperCase(), 300), jx, jy + jh + 62); x.font = `600 21px ${BF}`; x.globalAlpha = .85; x.fillText([({ PG: 'Point guard', SG: 'Shooting guard', SF: 'Small forward', PF: 'Power forward', C: 'Center' })[pos5(p)], p.ht ? String(p.ht).replace('-', '′') + '″' : '', p.age ? 'Age ' + p.age : ''].filter(Boolean).join('  ·  '), jx, jy + jh + 94); x.globalAlpha = 1; x.textAlign = 'left';
     }
   }
   else { x.fillStyle = c1; x.fillRect(0, 0, W * .78, 14); x.fillStyle = c2; x.fillRect(W * .78, 0, W, 14); }
