@@ -546,7 +546,12 @@ except Exception as e: print('projections failed:', e); PROJ = None
 import datetime
 # trades the box-score source has not caught up with: refresh/moves.json holds [player id, old team, new team, note]. A line does nothing once the source shows the new team.
 try:
-    for _m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'moves.json'))):
+    _mp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'moves.json')
+    if os.path.exists(_mp): _mv = json.load(open(_mp))
+    else:      # a copy of this script run away from the repo (the Claude copy's refresh) reads the site's own list
+        import urllib.request
+        _mv = json.loads(urllib.request.urlopen('https://raw.githubusercontent.com/vinny336/StatMerchant/main/refresh/moves.json', timeout=30).read())
+    for _m in _mv:
         for _r in players:
             if _r[0] == _m[0] and _r[2] == _m[1]: _r[2] = _m[2]; print('move applied:', _r[1], _m[1], '->', _m[2])
         for _r in inj:
