@@ -23,7 +23,7 @@ const loadLore = () => load('lore.json', x => D.lore = x), loadAwards = () => lo
 const load = (name, f) => once[name] ??= getJSON(name).then(f).catch(e => { delete once[name]; throw e; });
 
 async function loadCore(onBytes) {
-  const c = await getJSON('core.json', onBytes);
+  const [c, p5] = await Promise.all([getJSON('core.json', onBytes), getJSON('positions.json').catch(() => null)]); D.pos5 = p5?.players || {}; D.pos5src = p5 || null;
   D.season = c.season; D.through = c.through; D.built = c.built; D.proj = PROJ_ON ? c.proj : null; D.star = c.star; D.stats = c.stats; D.injuries = c.injuries; D.teams = c.teams;
   c.stats.forEach((s, i) => { s.i = i; D.S[s.k] = s; });
   c.teams.forEach(t => D.T[t.ab] = t);
@@ -101,11 +101,12 @@ function pcol(q) {
 const tint = q => q == null ? '' : `background:color-mix(in srgb,${pcol(q)} ${Math.round(Math.abs(q - 50) * .78 + 4)}%,transparent)`;
 
 const POSN = { G: 'Guards', F: 'Forwards', C: 'Centers' };
-// Five positions. The league roster only says G, F, C or a mix (F-C, G-F), so PG to C is an estimate from that listing, height and assist rate.
+// Five positions. First choice: where his team's depth chart lists him highest this season (data/positions.json). The league roster only says G, F, C or a mix,
+// so a player missing from that file falls back to an estimate from the listing, height and assist rate.
 const POS5N = { PG: 'Point guards', SG: 'Shooting guards', SF: 'Small forwards', PF: 'Power forwards', C: 'Centers' };
 // hand corrections where the estimate lands on the wrong spot
 const POS5_FIX = { 1642843: 'SF', 1630532: 'SF' }, POS5S = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' };
-function pos5(p) { if (p._p5) return p._p5; if (POS5_FIX[p.id]) return p._p5 = POS5_FIX[p.id]; const z = String(p.pos2 || p.pos || ''), m = /^(\d+)-(\d+)/.exec(p.ht || ''), h = m ? +m[1] * 12 + +m[2] : 78, ar = D.S.astp ? (val(p, 'astp') ?? 0) : 0, as = D.S.ast ? (val(p, 'ast') ?? 0) : 0, lead = ar >= .24 || as >= 6;
+function pos5(p) { if (p._p5) return p._p5; if (D.pos5?.[p.id]) return p._p5 = D.pos5[p.id]; if (POS5_FIX[p.id]) return p._p5 = POS5_FIX[p.id]; const z = String(p.pos2 || p.pos || ''), m = /^(\d+)-(\d+)/.exec(p.ht || ''), h = m ? +m[1] * 12 + +m[2] : 78, ar = D.S.astp ? (val(p, 'astp') ?? 0) : 0, as = D.S.ast ? (val(p, 'ast') ?? 0) : 0, lead = ar >= .24 || as >= 6;
   const r = z === 'C' || z === 'C-F' ? (z === 'C-F' && h <= 80 ? 'PF' : 'C') : z === 'F-C' ? (h >= 83 || (D.S.rebp && (val(p, 'rebp') ?? 0) >= .17) ? 'C' : 'PF') : z === 'G' ? (lead || (h <= 75 && ar >= .17) ? 'PG' : 'SG') : z === 'G-F' ? (lead && h <= 79 ? 'PG' : h >= 80 ? 'SF' : 'SG') : z === 'F-G' ? (ar >= .36 ? 'PG' : h >= 79 ? 'SF' : 'SG') : z === 'F' ? (h >= 82 || (+p.wt >= 245 && h <= 81) ? 'PF' : h <= 80 ? 'SF' : (D.S.rebp && (val(p, 'rebp') ?? 0) >= .115 ? 'PF' : 'SF')) : p.pos === 'G' ? 'SG' : p.pos === 'C' ? 'C' : 'SF'; return p._p5 = r; }
 const posIs = (p, k) => !k || (k === 'G' || k === 'F' ? p.pos === k : pos5(p) === (k === 'C5' ? 'C' : k));
 const TEAM_KEYS = [
