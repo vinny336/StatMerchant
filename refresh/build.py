@@ -549,6 +549,8 @@ try:
     for _m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'moves.json'))):
         for _r in players:
             if _r[0] == _m[0] and _r[2] == _m[1]: _r[2] = _m[2]; print('move applied:', _r[1], _m[1], '->', _m[2])
+        for _r in inj:
+            if _r[0] == _m[0] and _r[2] == _m[1]: _r[2] = _m[2]
 except FileNotFoundError: pass
 except Exception as e_: print('moves.json skipped:', e_)
 dump('core.json', dict(season=CUR, through=ld, proj=PROJ, built=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), bio=BIO, stats=[d for d, _ in S], star=star, injuries=inj, teams=teams, schedule=sched, players=players))
