@@ -155,6 +155,7 @@ function filt(rows, f = {}) {
   if (f.wl) r = r.filter(o => o.win === (f.wl === 'W'));
   if (f.rest != null && f.rest !== '') r = r.filter(o => f.restPlus ? o.rest >= +f.rest + 1 && o.rest < 9 : +f.rest >= 3 ? o.rest >= 4 && o.rest < 9 : o.rest === +f.rest + 1);
   if (f.oppConf) r = r.filter(o => D.T[o.opp]?.conf === f.oppConf);
+  if (f.md) r = r.filter(o => o.g.date.slice(5) === f.md);
   if (f.asb) r = r.filter(o => { const b = asbOf(D.logs[o.g.y]); return o.g.type !== 'P' && b && (f.asb === 'pre' ? o.g.date <= b[0] : o.g.date >= b[1]); });
   if (f.st != null) r = r.filter(o => o.st === f.st);
   if (f.month) r = r.filter(o => +o.g.date.slice(5, 7) === +f.month);

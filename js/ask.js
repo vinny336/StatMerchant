@@ -77,7 +77,7 @@ function parse(q) {
   take(/ (?:vs|against|versus|v) (?:the )?(east|west)(?:ern)?(?: conference)?(?: teams?| opponents?)? /, m => P.f.oppConf = m[1] === 'west' ? 'West' : 'East');
   take(/ (before|pre|prior to|until) (?:the )?all star(?: break| game| weekend)? /, () => P.f.asb = 'pre'); take(/ (since|after|post|following) (?:the )?all star(?: break| game| weekend)? /, () => P.f.asb = 'post');
   s = s.replace(/ young (players?|guards?|scorers?|stars?|guys|bigs?|centers?|forwards?|wings?|talents?|studs|prospects|core|shooters?|defenders?|playmakers?|rebounders?|passers?) /, (m, w) => { P.maxAge = 22; return /^(players?|guys|stars?|talents?|studs|prospects|core)$/.test(w) ? ' players ' : ` ${w} `; });
-  s = s.replace(/ (small ball|ball movement|ball handling|ball security|early season|middle of the pack) /, ' ').replace(/ ball dominant /, ' usage ').replace(/ christmas(?: day)? /, ' december 25 ');
+  s = s.replace(/ (small ball|ball movement|ball handling|ball security|early season|middle of the pack) /, ' ').replace(/ ball dominant /, ' usage ').replace(/ (?:on |every |each )?christmas(?: day)?(?: games?)? /, () => { P.hol = 1; return ' december 25th '; }).replace(/ (?:on |every |each )?new years? day /, () => { P.hol = 1; return ' january 1st '; }).replace(/ (?:on |every |each )?new years? eve /, () => { P.hol = 1; return ' december 31st '; }).replace(/ (?:on |every |each )?halloween /, () => { P.hol = 1; return ' october 31st '; }).replace(/ (?:on |every |each )?valentines? day /, () => { P.hol = 1; return ' february 14th '; });
   const has = re => re.test(s);
   /* who: without / with first, then names */
   const pair = (a, b) => { // a first name and a last name, either one misspelled or cut short: "brandon podz", "tyrese halliburton"
@@ -130,7 +130,7 @@ function parse(q) {
   take(/ (this|past|last) week /, () => P.f.from = dstr(dnum(D.through) - 6)); take(/ (this|past) month /, () => P.f.month = +D.through.slice(5, 7)); take(/ last month /, () => P.f.month = (+D.through.slice(5, 7) + 10) % 12 + 1);
   const mon = 'january|february|march|april|may|june|october|november|december|jan|feb|mar|apr|jun|oct|nov|dec', mi = m => MON.findIndex(x => m.startsWith(x.toLowerCase())) + 1, onDay = (m, d) => { const n = mi(m); return `${n >= 9 ? D.season - 1 : D.season}-${String(n).padStart(2, '0')}-${String(d).padStart(2, '0')}`; };
   take(RegExp(` since (${mon})(?: (\\d{1,2})(?:st|nd|rd|th)?)? `), m => P.f.from = onDay(m[1], m[2] || 1));
-  take(RegExp(` (?:on )?(${mon}) (\\d{1,2})(?:st|nd|rd|th)? (?!\\+|point)`), m => P.day = onDay(m[1], m[2])); take(RegExp(` (?:in |during )(${mon}) `), m => P.f.month = mi(m[1]));
+  take(RegExp(` (?:on )?(${mon}) (\\d{1,2})(?:st|nd|rd|th) `), m => P.day = onDay(m[1], m[2])); take(RegExp(` (?:on )?(${mon}) (\\d{1,2})(?:st|nd|rd|th)? (?!\\+|point)`), m => P.day ??= onDay(m[1], m[2])); take(RegExp(` (?:in |during )(${mon}) `), m => P.f.month = mi(m[1]));
   take(/ (tonight|today) /, () => P.day = today()); take(/ tomorrow /, () => P.day = dstr(dnum(today()) + 1)); take(/ (yesterday|last night) /, () => P.day = dstr(dnum(today()) - 1));
   /* where, how */
   take(/ (vs|against|versus) (the )?(top 10|top ten|good|elite|best|top) (defenses|defences|defense) /, () => P.f.tier = 'topd'); take(/ (vs|against|versus) (the )?(bottom 10|bottom ten|bad|worst|weak|poor) (defenses|defences|defense) /, () => P.f.tier = 'botd');
@@ -184,7 +184,7 @@ const STOP = new Set('a an the of in on at for to by is are was were be been doe
 function say(f, season) {
   const a = [];
   if (f.last) a.push(f.last === 1 ? 'most recent game' : `last ${f.last} games`); if (f.opp?.length) a.push('vs ' + f.opp.join(', ')); if (f.tier) a.push('vs ' + TIERS[f.tier][0]); if (f.ha) a.push(f.ha === 'H' ? 'at home' : 'on the road'); if (f.wl) a.push(f.wl === 'W' ? 'in wins' : 'in losses');
-  if (f.rest != null) a.push(f.rest === 0 ? 'second night of a back-to-back' : f.restPlus ? `${f.rest}+ days of rest` : `${plural(f.rest, 'day')} of rest`); if (f.oppConf) a.push(`vs the ${f.oppConf}`); if (f.asb) a.push(f.asb === 'pre' ? 'before the All-Star break' : 'after the All-Star break'); if (f.st != null) a.push(f.st ? 'as a starter' : 'off the bench'); if (f.month) a.push('in ' + MON[f.month - 1]); if (f.from && f.from === f.to) a.push('on ' + sd(f.from)); else { if (f.from) a.push('since ' + sd(f.from)); if (f.to) a.push('through ' + sd(f.to)); }
+  if (f.rest != null) a.push(f.rest === 0 ? 'second night of a back-to-back' : f.restPlus ? `${f.rest}+ days of rest` : `${plural(f.rest, 'day')} of rest`); if (f.oppConf) a.push(`vs the ${f.oppConf}`); if (f.md) a.push(`every ${MON[+f.md.slice(0, 2) - 1]} ${+f.md.slice(3)} game since 1996-97`); if (f.asb) a.push(f.asb === 'pre' ? 'before the All-Star break' : 'after the All-Star break'); if (f.st != null) a.push(f.st ? 'as a starter' : 'off the bench'); if (f.month) a.push('in ' + MON[f.month - 1]); if (f.from && f.from === f.to) a.push('on ' + sd(f.from)); else { if (f.from) a.push('since ' + sd(f.from)); if (f.to) a.push('through ' + sd(f.to)); }
   if (f.without) a.push('without ' + f.without.map(pname).join(' and ')); if (f.with) a.push('with ' + f.with.map(pname).join(' and ')); if (f.type === 'P') a.push('playoffs'); if (season) a.push(Array.isArray(season) ? `${szn(season[0])} to ${szn(season.at(-1))}` : season === D.season ? `${szn(season)} season` : szn(season));
   return a.join(', ');
 }
@@ -245,6 +245,8 @@ async function ask0(q, quick) {
   let P = parse(q);
   if (!D.hist && (P.needHist || P.fixed || !P.players.length && (P.left.length || P.season || P.career))) { await hist(); P = parse(q); }
   const { players: pl, teams, opp, stats, conds, f } = P, gs = stats.filter(s => s.g), S0 = stats[0];
+  // one calendar day across a whole career: "lebron on christmas", "curry career on december 25"
+  if (pl.length === 1 && P.day && (P.hol || P.career || P.ever) && !P.season && !/ (this|last) (season|year) | tonight | today /.test(norm(q))) { f.md = P.day.slice(5); P.day = null; P.career = P.explicitCareer = P.ever = 0; P.sched = 0; }
   const DUAL = stats.length > 1 && stats[1].s && D.S[stats[1].s] && / (highest|most|best|top|lowest|fewest|least|worst) .*? (with|and|but) (the )?(highest|most|best|top|lowest|fewest|least|worst) /.test(norm(q)) ? stats[1].s : null;
   // points+rebounds, points+assists and rebounds+assists only exist game by game, so a leaderboard for them is built from the season's box scores
   if (S0 && /^(pr|pa|ra)$/.test(S0.g || '') && !pl.length && !conds.length && !(f.last || f.month || f.from || f.ha || f.wl || f.type || f.rest != null) && (!P.season || P.season === D.season)) f.from = `${D.season - 1}-10-01`;
@@ -418,15 +420,16 @@ async function ask0(q, quick) {
     if (P.career && (opp.length || teams.length) && !P.season) { await hist(); P.span = clamp(Math.min(cur - LOGMIN + 1, seasonsOf(id).filter(r => r.type === 'R').length), 1, 11); P.career = 0; }
     if (whenQ && !P.season && !P.span && !/ (career|all time|ever|in his career|lifetime) /.test(norm(q))) P.career = 0;
     if (whenQ && !P.season && !P.span && (P.career || !p)) { await hist(); const ys0 = [...new Set(seasonsOf(id).filter(r => r.type === 'R' && r.season >= LOGMIN).map(r => r.season))]; if (ys0.length) { P.whenYs = ys0; P.career = 0; } }
-    if (P.career || (!p && !P.season && !P.span && !P.whenYs)) return career(id);
+    if (P.career || (!p && !P.season && !P.span && !P.whenYs && !f.md)) return career(id);
     if (P.sched && !S0 && !conds.length && p && /next|schedule|upcoming|when/.test(norm(q))) return teamSched(p.team, nm);
     if (P.season && P.season < LOGMIN) return seasonLine(id, P.season);
     /* season-only stats: value, percentile, rank */
     const adv = stats.filter(s => s.s && !s.g), filt1 = !!(f.last || f.month || f.from || f.ha || f.wl || f.rest != null || opp.length || f.without || f.with || f.tier || f.type === 'P' || f.st != null); if (p && adv.length && !conds.length && (!P.season || P.season === cur) && !(filt1 && adv.every(x => x.s === 'usg'))) { if (filt1) P.noSplit = `${[...new Set(adv.filter(x => x.s !== 'usg').map(x => D.S[x.s]?.n).filter(Boolean))].join(' and ')} is only kept as a season total, so this is the full season and not the split you asked for.`; return profile(p, stats.filter(s => s.s).map(s => s.s)); }
     if (p && (P.pctl || (P.lead && S0)) && !conds.length && !f.last) return profile(p, stats.filter(s => s.s).map(s => s.s));
-    const ot = [...opp, ...teams.filter(t => t !== p?.team)]; if (ot.length) f.opp = ot; if (P.day) f.from = f.to = P.day;
+    const ot = [...opp, ...teams.filter(t => t !== p?.team)]; if (ot.length) f.opp = ot; if (P.day) f.from = f.to = P.day; if (f.md) await hist();
     let ys = [P.season || cur]; if (P.span) ys = Array.from({ length: P.span }, (_, i) => cur - P.span + 1 + i); else if (f.type === 'P' && !P.season) ys = P.poYs || [cur - 1]; else if (f.opp && !P.season) ys = [cur - 2, cur - 1, cur];
     if (P.whenYs) ys = P.whenYs; else if (!p && P.season == null && !P.poYs) ys = [...new Set((D.hist.by.get(id) || []).map(r => r.season))].filter(y => y >= LOGMIN).slice(-1); ys = ys.filter(y => y >= LOGMIN);
+    if (f.md && !P.season) { ys = [...new Set((D.hist.by.get(id) || []).map(r => r.season))].filter(y => y >= LOGMIN && y <= cur).sort((a, b) => a - b); if (D.P.has(id) && !ys.includes(cur)) ys.push(cur); }
     if (f.last && !P.season && !P.span && !f.type) { ys = [cur]; if (f.opp) ys = [cur - 3, cur - 2, cur - 1, cur]; }
     const mates = async (w, y) => { const L = await logs(y), t = new Set(rowsOf(L, id).map(r => r.team)); return rowsOf(L, w).some(r => t.has(r.team)); };
     if (f.without && !P.season && ys.length === 1 && ys[0] === cur) for (const w of f.without) if (!await mates(w, cur) && await mates(w, cur - 1)) ys = [cur - 1];
@@ -459,7 +462,7 @@ async function ask0(q, quick) {
     const blocks = []; if (P.shoot && !one) { const sh = x => `${pc(x.fgp)} / ${pc(x.fg3p)} / ${pc(x.ftp)}`; blocks.push({ t: 'shoot', a, sea: filtered && sea.n ? sea : null, lab: kick }); const SS = [['Season', () => true], ...SPLITS.filter(x => /Home|Away|Wins|Losses|\.500/.test(x[0]))].map(([n, fn]) => [n, agg(base.filter(fn))]).filter(x => x[1].n); if (SS.length > 2) blocks.push({ t: 'table', cap: 'Shooting by split, ' + szn(ys.at(-1)), cols: ['Split', 'GP', 'PTS', 'FG%', '3P%', 'FT%', 'TS%', 'FGA', '3PA', 'FTA'], rows: SS.map(([n, x]) => [n, x.n, f1(x.pts), pc(x.fgp), pc(x.fg3p), pc(x.ftp), pc(x.ts), f1(x.fga), f1(x.fg3a), f1(x.fta)]) }); P.shootLine = `${sh(a)} shooting (FG / 3P / FT), ${f1(a.pts)} points a game over ${plural(a.n, 'game')}`; }
     if (P.split) blocks.push(splitTable(rows, lead));
     if (lead && GS[lead] && rows.length > 2) blocks.push({ t: 'bars', k: lead, rows: rows.slice(-25), line: sea[lead] });
-    blocks.push(gameTable(rows.slice(-(f.last || 10)).reverse(), lead)); const inj = D.inj.get(id);
+    blocks.push(gameTable(rows.slice(-(f.last || (f.md ? 30 : 10))).reverse(), lead)); const inj = D.inj.get(id);
     return res({ title: nm, kicker: kick, headline: P.shootLine || line, id, figs, text: (P.onlyNow ? P.onlyNow + ' ' : '') + `Team record in these games: ${a.w}-${a.n - a.w}.` + (inj && ys.at(-1) === cur ? ` Latest injury report (${sd(inj.at)}): ${inj.status}, ${inj.why}.` : ''), blocks, links: p ? [{ t: 'Player page', h: pLink(id) }, { t: 'Full game log', h: pLink(id) + '-log' }, { t: 'Hit rates', h: pLink(id) + '-hits' }] : [] });
   }
   function hits(id, nm, rows, kick) {
@@ -820,7 +823,7 @@ async function fanAnswer(q, res) {
   if (!p && !MODS && has(/ points in the paint | paint points | paint scorers? /)) return lb('ptsp');
   if (!p && !MODS && has(/ pull ?up (shooters?|scorers?|points) /)) return lb(has(/ shooters? /) ? 'puefg' : 'pup');
   if (!p && !MODS && has(/ (second chance points|fast ?break (points|scorers?)|points off turnovers) /)) return lb(has(/ second /) ? 'pts2c' : has(/ fast/) ? 'ptsfb' : 'ptsto');
-  if (!p && has(/ christmas /)) return again('games december 25');
+  if (!p && !pid && !P0.needHist && !P0.teams?.length && has(/ christmas /)) return again('games december 25');
   if (!p && has(/ new years? eve /)) return again('games december 31');
   if (!p && has(/ new years?( day)? /)) return again('games january 1');
   if (p && P0.players.length === 1 && / shooting $/.test(n) && n.trim().split(' ').length <= 4 && !has(/ (true|pull|catch|clutch|free|three|3|mid|rim|corner|field|effective|paint) /)) return again(`${p.name} shooting splits`);
