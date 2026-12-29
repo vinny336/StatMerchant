@@ -37,6 +37,7 @@ async function loadCore(onBytes) {
       add('dnet', 'dNET', 'Defensive net points (estimate)', 'Points saved above an average player on defense this season, so higher is better. ' + src);
       for (const p of D.players) { const o = p.s[O.i], d = p.s[F.i], ps = p.poss, a = o != null && ps ? o * ps / 100 : null, b = d != null && ps ? d * ps / 100 : null; p.s[D.S.onet.i] = a; p.s[D.S.dnet.i] = b; p.s[D.S.tnet.i] = a != null && b != null ? a + b : null; } } }
   D.schedule = c.schedule.map(g => ({ id: g[0], date: g[1], h: g[2], a: g[3], hs: g[4], as: g[5], time: g[6], cup: g[7] === 'C' }));
+  D.injnews = c.injnews || [];
   D.inj = new Map(c.injuries.filter(i => i[0]).map(i => [i[0], { status: i[3], why: i[4], date: i[5], at: i[6] }]));
   D.groups = [...new Set(c.stats.map(s => s.g))];
   for (const key of TEAM_KEYS) { const v = D.teams.map(t => t[key.k]).filter(x => x != null).sort((a, b) => key.good < 0 ? a - b : b - a); D.teams.forEach(t => (t.rk ??= {})[key.k] = t[key.k] == null ? null : v.indexOf(t[key.k]) + 1); }

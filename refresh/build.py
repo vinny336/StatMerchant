@@ -506,12 +506,38 @@ for p in pm.index:
 BIO = ['id','name','team','pos','pos2','age','ht','wt','college','country','dy','dr','dp','num','exp','gp','w','min','poss','tc','dn']
 
 # ---------------- injuries: the latest report of each team
-ij = s27('injury_report'); ij = ij[ij.report_player_name.notna()]
+# ---------------- injury news: every change of status on the league injury report over the last two weeks
+def inj_news(raw, id2ab, fl, days=14, cap=260):
+    try:
+        import pandas as pd
+        x = raw[raw.report_player_name.notna() & raw.person_id.notna() & raw.team_id.notna()].copy()
+        x = x[x.reason.astype(str).str.contains('Injury/Illness|Rest', case=False, na=False)]
+        x = x.sort_values('report_datetime').drop_duplicates(['person_id', 'game_date'], keep='last').sort_values(['person_id', 'game_date'])
+        last = pd.Timestamp(x.game_date.max()); out = []
+        tdates = {t: sorted(pd.Timestamp(d) for d in g.game_date.unique()) for t, g in raw[raw.team_id.notna()].groupby('team_id')}
+        for pid, g in x.groupby('person_id'):
+            prev = None; prev_d = None
+            for r in g.itertuples():
+                st = r.current_status; d = pd.Timestamp(r.game_date)
+                gap = prev_d is not None and ((d - prev_d).days > 12 or any(prev_d < t < d for t in tdates.get(r.team_id, [])))      # his team played in between and he was not listed: a fresh listing
+                if st != prev or gap:
+                    if d >= last - pd.Timedelta(days=days) and not ((prev is None or gap) and st in ('Available', 'Probable')):
+                        out.append([str(r.game_date)[:10], int(pid), fl(r.report_player_name), id2ab.get(r.team_id), None if gap else prev, st, str(r.reason).replace('Injury/Illness - ', '').replace('Injury/Illness-', '').strip()])
+                prev = st; prev_d = d
+        out.sort(key=lambda e: e[0], reverse=True)
+        return [e for e in out if e[3]][:cap]
+    except Exception as e:
+        print('injury news skipped:', e); return []
+
+try: ijraw = s27('injury_report')
+except Exception as _e: ijraw = None
+ij = ijraw.copy(); ij = ij[ij.report_player_name.notna()]
 ij = ij[ij.report_datetime == ij.groupby('team').report_datetime.transform('max')]
 ij = ij.sort_values('game_date').drop_duplicates(['team', 'report_player_name'], keep='last')
 def fl(n):
     a = [x.strip() for x in str(n).split(',')]; return ' '.join(a[::-1]) if len(a) == 2 else n
 last = pd.Timestamp(games27[-1][1])
+injnews = inj_news(ijraw, id2ab, fl) if ijraw is not None else []
 inj = [[int(r.person_id) if pd.notna(r.person_id) else None, fl(r.report_player_name), id2ab.get(r.team_id), r.current_status, str(r.reason).replace('Injury/Illness - ', ''), str(r.game_date)[:10], str(r.report_datetime)[:16]]
        for r in ij.itertuples() if pd.Timestamp(r.game_date) >= last - pd.Timedelta(days=4) and pd.notna(r.team_id)]
 
@@ -558,7 +584,7 @@ try:
             if _r[0] == _m[0] and _r[2] == _m[1]: _r[2] = _m[2]
 except FileNotFoundError: pass
 except Exception as e_: print('moves.json skipped:', e_)
-dump('core.json', dict(season=CUR, through=ld, proj=PROJ, built=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), bio=BIO, stats=[d for d, _ in S], star=star, injuries=inj, teams=teams, schedule=sched, players=players))
+dump('core.json', dict(season=CUR, through=ld, proj=PROJ, built=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), bio=BIO, stats=[d for d, _ in S], star=star, injuries=inj, injnews=injnews, teams=teams, schedule=sched, players=players))
 
 # ---------------- extras: play types, matchups, lineups
 import glob
