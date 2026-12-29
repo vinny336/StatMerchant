@@ -205,7 +205,12 @@ function guard(q, r) { try { if (!r || !r.ok || r.warn) return r; const n = norm
   if (/ (under|younger than) (\d\d) (years old|yo)? ?/.test(n) && / (players?|under 2\d) /.test(n) && / under 2\d /.test(n)) chk('the age limit', /younger|under 2\d|age/);
   if (miss.length) r.warn = `Heads up: this answer does not apply ${miss.map(x => /^“|^the /.test(x) ? x : `“${x}”`).join(' or ')}. The site could not split this one that way, so check the label on the answer for what it covers.`;
 } catch (e) { console.error(e); } return r; }
-async function ask(q, quick) { const r = await ask0(q, quick); return FAN_BUSY ? r : guard(q, r); }
+const bronnySearch = q => /^worst nba player ever$/i.test(String(q).trim()) && D.P.get(1642355);
+async function ask(q, quick) {
+  const player = bronnySearch(q);
+  if (player) return { go: '#p-' + player.id };
+  const r = await ask0(q, quick); return FAN_BUSY ? r : guard(q, r);
+}
 async function ask0(q, quick) {
   if (/\b(19|20)\d\d\b|\blast (season|year)\b/i.test(q)) q = String(q).replace(/\b(percentiles?|percentile ranks?|league ranks?|rankings?|ranks?)\b/i, ' ');
   if (/\b(19|20)\d\d\b|\bwho won\b|\bwinners?\b|\blast (season|year)\b/i.test(q)) q = String(q).replace(/\bmost improved( players?)?\b/i, 'mip');
