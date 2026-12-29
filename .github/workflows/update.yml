@@ -1,9 +1,7 @@
 name: Refresh stats
 on:
   schedule:
-    - cron: "30 11 * * *"   # every day at 11:30 UTC, after the overnight data build
-    - cron: "30 15 * * *"   # again at 15:30 UTC in case the data posted late
-    - cron: "30 20 * * *"   # and at 20:30 UTC
+    - cron: "17 * * * *"   # every hour, so scores, the injury report and the News page pick up changes soon after the source posts them
   workflow_dispatch:
 permissions:
   contents: write
