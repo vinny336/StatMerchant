@@ -289,8 +289,6 @@ function answerText(a) { const T = b => b?.t === 'table' ? [b.cols.map(c => c.l 
 /* ---------- ask bar: live answer while typing, names, ideas */
 let Q = '';
 function suggest(q) {
-  const player = bronnySearch(q);
-  if (player) return [{ t: player.name, s: player.team, h: '#p-' + player.id, p: player }];
   const f = norm(q).trim(), out = []; if (!f) return store.get('recent', []).slice(0, 5).map(x => ({ t: x, s: 'Recent', q: x }));
   const last = f.split(' ').slice(-1)[0], full = D.players.filter(p => { const n = norm(p.name); return n.includes(' ' + f) || (f.length > 2 && f.split(' ').every(w => n.includes(' ' + w))); }).sort((a, b) => b.s[D.S.fp.i] - a.s[D.S.fp.i]).slice(0, 5);
   full.forEach(p => out.push({ t: p.name, s: `${p.team}, ${fmt('pts', val(p, 'pts'))} pts`, h: '#p-' + p.id, p }));

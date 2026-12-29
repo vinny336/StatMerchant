@@ -102,7 +102,7 @@ const tint = q => q == null ? '' : `background:color-mix(in srgb,${pcol(q)} ${Ma
 
 const POSN = { G: 'Guards', F: 'Forwards', C: 'Centers' };
 const TEAM_KEYS = [
-  ['adj_net_rtg', 'Adjusted net rating', 'Adj net', 1, 'sg'], ['net_rtg', 'Net rating', 'Net', 1, 'sg'], ['off_rtg', 'Offensive rating', 'ORTG', 1, 'n'], ['def_rtg', 'Defensive rating', 'DRTG', -1, 'n'], ['pace', 'Pace', 'Pace', 1, 'n'],
+  ['adj_net_rtg', 'Adjusted net rating', 'Adj net', 1, 'sg'], ['adj_off_rtg', 'Adjusted offensive rating', 'Adj ORTG', 1, 'n'], ['adj_def_rtg', 'Adjusted defensive rating', 'Adj DRTG', -1, 'n'], ['ast_pct', 'Assist rate', 'AST%', 1, 'p'], ['dreb_pct', 'Defensive rebound rate', 'DREB%', 1, 'p'], ['fg_pct', 'Field goal %', 'FG%', 1, 'p'], ['net_rtg', 'Net rating', 'Net', 1, 'sg'], ['off_rtg', 'Offensive rating', 'ORTG', 1, 'n'], ['def_rtg', 'Defensive rating', 'DRTG', -1, 'n'], ['pace', 'Pace', 'Pace', 1, 'n'],
   ['pts', 'Points per game', 'PTS', 1, 'n'], ['efg_pct', 'Effective FG%', 'eFG%', 1, 'p'], ['ts_pct', 'True shooting', 'TS%', 1, 'p'], ['tov_pct', 'Turnover rate', 'TOV%', -1, 'p'], ['orb_pct', 'Offensive rebound rate', 'OREB%', 1, 'p'], ['ft_rate', 'Free throw rate', 'FT rate', 1, 'n3'],
   ['opp_efg_pct', 'Opponent eFG%', 'Opp eFG%', -1, 'p'], ['opp_tov_pct', 'Opponent turnover rate', 'Opp TOV%', 1, 'p'], ['opp_orb_pct', 'Opponent offensive rebound rate', 'Opp OREB%', -1, 'p'], ['opp_ft_rate', 'Opponent free throw rate', 'Opp FT rate', -1, 'n3'], ['sos', 'Strength of schedule', 'SOS', 1, 'sg'],
   ['reb', 'Rebounds per game', 'REB', 1, 'n'], ['ast', 'Assists per game', 'AST', 1, 'n'], ['stl', 'Steals per game', 'STL', 1, 'n'], ['blk', 'Blocks per game', 'BLK', 1, 'n'], ['tov', 'Turnovers per game', 'TOV', -1, 'n'], ['fg3m', 'Threes per game', '3PM', 1, 'n'], ['fg3a', 'Three attempts per game', '3PA', 1, 'n'], ['fg3_pct', 'Three-point %', '3P%', 1, 'p'], ['ft_pct', 'Free throw %', 'FT%', 1, 'p'],
@@ -144,6 +144,8 @@ const allRows = L => L.all ??= Object.keys(L.players).flatMap(p => rowsOf(L, +p)
 const pname = id => D.P.get(+id)?.name || D.logs[D.season]?.names[id] || D.hist?.names[id] || D.big?.names[id] || Object.values(D.logs).map(l => l.names[id]).find(Boolean) || 'Player ' + id;
 
 const OPS = { '>=': (a, b) => a >= b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '<': (a, b) => a < b, '=': (a, b) => a === b };
+// the All-Star break of a season: the longest gap between regular-season game days that starts in February
+function asbOf(L) { if (!L) return null; if (L.asb !== undefined) return L.asb; const ds = [...new Set(L.games.filter(g => (g.type || g[6]) !== 'P').map(g => g.date || g[1]))].sort(); let best = null; for (let i = 1; i < ds.length; i++) { if (ds[i - 1].slice(5, 7) !== '02') continue; const gap = (Date.parse(ds[i]) - Date.parse(ds[i - 1])) / 864e5; if (gap >= 4 && (!best || gap > best[2])) best = [ds[i - 1], ds[i], gap]; } return L.asb = best; }
 function filt(rows, f = {}) {
   let r = rows;
   if (f.type) r = r.filter(o => f.type === 'P' ? o.g.type === 'P' : o.g.type !== 'P');
@@ -151,7 +153,9 @@ function filt(rows, f = {}) {
   if (f.team) r = r.filter(o => o.team === f.team);
   if (f.ha) r = r.filter(o => o.home === (f.ha === 'H'));
   if (f.wl) r = r.filter(o => o.win === (f.wl === 'W'));
-  if (f.rest != null && f.rest !== '') r = r.filter(o => +f.rest >= 3 ? o.rest >= 4 && o.rest < 9 : o.rest === +f.rest + 1);
+  if (f.rest != null && f.rest !== '') r = r.filter(o => f.restPlus ? o.rest >= +f.rest + 1 && o.rest < 9 : +f.rest >= 3 ? o.rest >= 4 && o.rest < 9 : o.rest === +f.rest + 1);
+  if (f.oppConf) r = r.filter(o => D.T[o.opp]?.conf === f.oppConf);
+  if (f.asb) r = r.filter(o => { const b = asbOf(D.logs[o.g.y]); return o.g.type !== 'P' && b && (f.asb === 'pre' ? o.g.date <= b[0] : o.g.date >= b[1]); });
   if (f.st != null) r = r.filter(o => o.st === f.st);
   if (f.month) r = r.filter(o => +o.g.date.slice(5, 7) === +f.month);
   if (f.from) r = r.filter(o => o.g.date >= f.from);
