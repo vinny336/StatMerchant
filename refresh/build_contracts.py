@@ -32,7 +32,17 @@ def get(pair):
 with ThreadPoolExecutor(6) as ex: res = list(ex.map(get, pairs))
 fails = sum(1 for r in res if r == 'fail'); out = {r[0]: r[1] for r in res if r and r != 'fail'}
 print('contracts found', len(out), 'failed requests', fails)
+# First-round picks of the 2026 draft: ESPN has no figure, so use the league's fixed rookie scale for the pick (120% of scale, what
+# first-rounders almost always sign for; four years, the last two team options). Marked with a 5th value of 1 so the site can say so.
+SCALE_2027 = [14748000, 13195320, 11849760, 10683720, 9674760, 8787000, 8021640, 7348680, 6754800, 6417360, 6096240, 5791680, 5502000, 5227200, 4965480, 4717320, 4481280, 4257480, 4065720, 3902760, 3746760, 3597120, 3453360, 3315360, 3182280, 3076920, 2988120, 2969520, 2948280, 2926800]
+if CUR == 2027:
+    iy, ip, n = bi.index('dy'), bi.index('dp'), 0
+    for p in C['players']:
+        try: pick = int(str(p[ip]).split('.')[0])
+        except Exception: continue
+        if str(p[iy]) == '2026' and 1 <= pick <= 30 and p[ii] not in out: out[p[ii]] = [SCALE_2027[pick - 1], 4, 0, 0, 1]; n += 1
+    print('rookie scale salaries added', n)
 if len(out) < 200:
     print('too few contracts came back; keeping the last file'); sys.exit(0)
-json.dump(dict(season=CUR, built=today, src='ESPN', cols=['salary', 'years_remaining', 'option_type', 'trade_kicker'], players=out), open(dst, 'w'), separators=(',', ':'))
+json.dump(dict(season=CUR, built=today, src='ESPN', cols=['salary', 'years_remaining', 'option_type', 'trade_kicker', 'rookie_scale'], players=out), open(dst, 'w'), separators=(',', ':'))
 print('contracts.json', os.path.getsize(dst) // 1024, 'KB')

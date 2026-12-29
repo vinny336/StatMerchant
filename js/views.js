@@ -17,7 +17,7 @@ let LASTA = '';
 let DEPTH = 0; addEventListener('hashchange', () => { DEPTH++; $('#back').hidden = false; route(); if (!/^#p-\d+-/.test(location.hash)) scrollTo(0, 0); });
 
 /* ---------------- home */
-const EX = ['Luka last 10 games', 'Wemby and Fox together', 'Shai over 30.5 points', 'Best fourth quarter scorers', 'Tatum clutch stats in playoffs', 'Best clutch 3pt%', 'Highest paid players', 'Jokic vs Embiid', 'Tatum shooting splits vs teams over .500', 'Curry stats when shooting 16+ shots', 'Biggest upsets in NBA history', 'Best rim protectors', 'Players averaging 25+ points and 8+ rebounds', 'Who allows the most points to centers', 'Wemby percentiles', 'Curry threes vs Lakers', 'Triple doubles', 'LeBron career high'];
+const EX = ['Luka last 10 games', 'Wemby and Fox together', 'Shai over 30.5 points', 'Best fourth quarter scorers', 'Tatum clutch stats in playoffs', 'Best clutch 3pt%', 'Highest paid players', 'Most game winners all time', 'Greatest seasons ever', 'Tatum vs Kobe finals shooting', 'Cooper Flagg drive numbers', 'Jokic vs Embiid', 'Tatum shooting splits vs teams over .500', 'Curry stats when shooting 16+ shots', 'Biggest upsets in NBA history', 'Best rim protectors', 'Players averaging 25+ points and 8+ rebounds', 'Who allows the most points to centers', 'Wemby percentiles', 'Curry threes vs Lakers', 'Triple doubles', 'LeBron career high'];
 async function vHome(r, live) {
   const L = await loadLogs(); if (!live()) return; const st = D.star, up = D.schedule.filter(g => g.hs == null && g.date >= nowDate()), nd = up[0]?.date, last = D.schedule.filter(g => g.date === D.through && g.hs != null);
   const G1 = new Set(D.schedule.filter(g => g.date === slateDate() && g.hs == null).flatMap(g => [g.h, g.a]));
