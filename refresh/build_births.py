@@ -14,7 +14,15 @@ for r in R:
     if r['NBAID'] not in ('', 'NA'): byid[r['NBAID']] = d
     for n in (r['NBAName'], r['BBRefName']):
         if n and n != 'NA': byname[norm(n)].add(d)
+# newer players: the NBA player list in github.com/Data0726-nba/NBA-Dataset-Analysis-1947---Today- (data/Players_Clean.csv), keyed by NBA id
+import os
+for extra in ('bd/players_clean.csv', 'bd/players_2020.csv'):
+    if os.path.exists(extra):
+        for r in csv.DictReader(open(extra, encoding='utf-8-sig')):
+            d = (r.get('birthDate') or '')[:10]
+            if re.match(r'^\d{4}-\d{2}-\d{2}$', d) and r.get('personId') and r['personId'] not in byid: byid[r['personId']] = d
 names = {}
+for r in json.load(open('site/data/core.json'))['players']: names[str(r[0])] = r[1]
 for f in ('history', 'big'):
     names.update(json.load(open(f'site/data/{f}.json'))['names'])
 out = {}
@@ -24,5 +32,5 @@ for pid, n in names.items():
         c = byname.get(norm(n))
         if c and len(c) == 1: d = next(iter(c))
     if d: out[pid] = d
-json.dump({'src': 'github.com/djblechn-su/nba-player-team-ids', 'players': out}, open('site/data/births.json', 'w'), separators=(',', ':'))
+json.dump({'src': 'github.com/djblechn-su/nba-player-team-ids and github.com/Data0726-nba/NBA-Dataset-Analysis-1947---Today-', 'players': out}, open('site/data/births.json', 'w'), separators=(',', ':'))
 print(len(names), 'players,', len(out), 'with a birth date')
