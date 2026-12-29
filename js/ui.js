@@ -334,32 +334,167 @@ function dumbBlock(b) { // before and after on one track: a hollow dot for the f
   const V = b.rows.flatMap(r => [r.x, r.z]), lo = Math.min(...V), hi = Math.max(...V), sp = (hi - lo) || 1, at = v => ((v - lo) / sp * 100).toFixed(1);
   return `<div class="db"><p class="whk"><span><i class="dbo"></i>${esc(b.la)}</span><span><i class="dbf"></i>${esc(b.lb)}</span></p>${b.rows.map((r, i) => { const up = r.z >= r.x, a = Math.min(r.x, r.z), w = Math.abs(r.z - r.x); return `<div class="db1 ${up ? 'up' : 'dn'}"><b>${i + 1}</b><a href="${esc(r.h)}">${esc(r.n)}</a><div class="dbt"><i class="dbl" style="left:${at(a)}%;width:${(w / sp * 100).toFixed(1)}%"></i><i class="dbo" style="left:${at(r.x)}%"></i><i class="dbf" style="left:${at(r.z)}%"></i><em style="left:${at(r.x)}%" class="${up ? 'lf' : 'rt'}">${esc(b.f(r.x))}</em><em style="left:${at(r.z)}%" class="${up ? 'rt' : 'lf'} on">${esc(b.f(r.z))}</em></div><small>${esc(b.df(r.z - r.x))}</small></div>`; }).join('')}</div>`;
 }
-/* an answer as a picture to post: drawn on a canvas, no photographs */
+// NBA ID to ESPN athlete ID. The display CDN does not allow canvas export.
+// Match by roster and name, never by the player's position in a list.
+const sharePhotoIds = {
+  2544: 1966, 201142: 3202, 201143: 3213, 201144: 3195, 201572: 3448, 201599: 3442,
+  201935: 3992, 201939: 3975, 201942: 3978, 201950: 3995, 202331: 4251, 202681: 6442,
+  202691: 6475, 202695: 6450, 202696: 6478, 202699: 6440, 203076: 6583, 203081: 6606,
+  203083: 6585, 203084: 6578, 203110: 6589, 203114: 6609, 203468: 2490149, 203471: 3032979,
+  203484: 2581018, 203486: 2488653, 203497: 3032976, 203500: 2991235, 203501: 2528210, 203507: 3032977,
+  203897: 3064440, 203903: 2528426, 203924: 2991070, 203932: 3064290, 203935: 2990992, 203937: 2993874,
+  203944: 3064514, 203952: 3059319, 203954: 3059318, 203991: 3102529, 203992: 3037789, 203994: 3102530,
+  203999: 3112335, 204456: 2530530, 1626145: 3135046, 1626157: 3136195, 1626162: 3133603, 1626164: 3136193,
+  1626167: 3133628, 1626168: 3136196, 1626171: 3064482, 1626172: 3155535, 1626181: 2595516, 1626204: 2580365,
+  1626209: 2995706, 1626220: 2583632, 1627734: 3155942, 1627739: 2991139, 1627741: 2990984, 1627742: 3913176,
+  1627747: 2991043, 1627749: 3907497, 1627750: 3936299, 1627751: 3134908, 1627752: 2990962, 1627759: 3917376,
+  1627777: 2990969, 1627780: 3134903, 1627783: 3149673, 1627826: 4017837, 1627827: 2578185, 1627832: 2991230,
+  1627884: 3936099, 1627936: 2991350, 1628368: 4066259, 1628369: 4065648, 1628370: 4066262, 1628374: 4066336,
+  1628378: 3908809, 1628379: 3913174, 1628380: 4066650, 1628381: 3908845, 1628384: 3934719, 1628386: 4066328,
+  1628389: 4066261, 1628392: 4222252, 1628396: 4065673, 1628398: 3134907, 1628401: 3078576, 1628404: 3062679,
+  1628415: 3155526, 1628418: 3934723, 1628436: 3064560, 1628960: 3135045, 1628963: 4277848, 1628964: 4277919,
+  1628969: 3147657, 1628970: 4066383, 1628973: 3934672, 1628975: 3133635, 1628976: 4277847, 1628978: 3934673,
+  1628983: 4278073, 1628989: 4066372, 1628991: 4277961, 1628997: 3138160, 1629001: 4066436, 1629004: 3133602,
+  1629006: 4065663, 1629008: 4278104, 1629011: 4351852, 1629012: 4277811, 1629013: 3914044, 1629014: 4351851,
+  1629018: 4277843, 1629020: 4278077, 1629021: 3150844, 1629023: 4278078, 1629026: 3133626, 1629027: 4277905,
+  1629028: 4278129, 1629029: 3945274, 1629048: 4348700, 1629057: 4066211, 1629060: 4066648, 1629111: 3146557,
+  1629130: 3157465, 1629162: 3134916, 1629216: 3137259, 1629605: 3904625, 1629611: 3907823, 1629614: 4395712,
+  1629618: 4398390, 1629622: 4065778, 1629627: 4395628, 1629628: 4395625, 1629630: 4279888, 1629631: 4065732,
+  1629632: 4395651, 1629636: 4396907, 1629637: 4397077, 1629638: 4278039, 1629639: 4395725, 1629640: 4395723,
+  1629645: 4397140, 1629646: 4397886, 1629651: 4278067, 1629652: 4397020, 1629655: 4278049, 1629656: 4397014,
+  1629660: 4065733, 1629661: 3138196, 1629673: 4277956, 1629674: 4397424, 1629675: 4396971, 1629680: 3907498,
+  1629684: 4066218, 1629731: 3912848, 1629750: 2596112, 1630162: 4594268, 1630163: 4432816, 1630164: 4432808,
+  1630166: 4683021, 1630167: 4278355, 1630168: 4431680, 1630169: 4396993, 1630170: 4395630, 1630171: 4432822,
+  1630172: 4431687, 1630173: 4431679, 1630174: 4396909, 1630178: 4431678, 1630180: 4397136, 1630182: 4432811,
+  1630183: 4431671, 1630188: 4397189, 1630191: 4432810, 1630192: 4431690, 1630193: 4395724, 1630194: 4278562,
+  1630198: 4395702, 1630200: 4395626, 1630202: 4066354, 1630208: 4278076, 1630217: 4066320, 1630224: 4437244,
+  1630228: 4433247, 1630230: 4278594, 1630241: 4066757, 1630245: 4397002, 1630249: 4578893, 1630256: 3136777,
+  1630264: 2581184, 1630311: 4592714, 1630314: 4397040, 1630529: 4277813, 1630530: 4397688, 1630532: 4566434,
+  1630533: 4433137, 1630538: 4592492, 1630540: 4431823, 1630543: 4432170, 1630544: 4432819, 1630545: 4432847,
+  1630549: 4432194, 1630551: 4432907, 1630552: 4701230, 1630557: 4280151, 1630558: 4278053, 1630559: 4066457,
+  1630560: 4432174, 1630567: 4433134, 1630568: 4277951, 1630570: 4431675, 1630572: 4278580, 1630573: 4065804,
+  1630577: 4592479, 1630578: 4871144, 1630579: 4277922, 1630581: 4871145, 1630583: 4593125, 1630590: 4431785,
+  1630591: 4432165, 1630592: 4431714, 1630595: 4432166, 1630596: 4432158, 1630598: 4397183, 1630611: 4997536,
+  1630619: 4701208, 1630631: 4277869, 1630643: 4065731, 1630658: 4397204, 1630692: 4278402, 1630695: 4066399,
+  1630696: 4066993, 1630700: 4869342, 1630702: 4868423, 1630703: 4683678, 1631094: 4432573, 1631095: 4432639,
+  1631096: 4433255, 1631097: 4683634, 1631099: 4594327, 1631104: 4683935, 1631105: 4433621, 1631106: 4433192,
+  1631107: 4997528, 1631108: 4432582, 1631114: 4593803, 1631117: 4433136, 1631119: 4432823, 1631121: 4576086,
+  1631123: 4280245, 1631124: 4432181, 1631126: 4433144, 1631127: 4433618, 1631128: 4431767, 1631131: 4432827,
+  1631133: 4432446, 1631157: 4591725, 1631159: 5044385, 1631165: 4702177, 1631166: 4431695, 1631169: 4687718,
+  1631170: 4432848, 1631172: 4997526, 1631199: 4397251, 1631200: 4594326, 1631204: 4432107, 1631207: 4433159,
+  1631212: 4576087, 1631215: 4997530, 1631217: 4433249, 1631218: 4431684, 1631221: 4278585, 1631222: 4592691,
+  1631230: 4870562, 1631245: 4592829, 1631248: 4593841, 1631250: 4397233, 1631255: 4997538, 1631260: 4397475,
+  1631288: 4278572, 1631321: 5081727, 1631323: 3899664, 1631342: 4279318, 1631457: 4593034, 1641705: 5104157,
+  1641706: 4433287, 1641707: 4684806, 1641708: 4684740, 1641709: 4684742, 1641710: 4712849, 1641711: 5106258,
+  1641712: 5099752, 1641713: 5105550, 1641715: 5105592, 1641716: 5106060, 1641717: 4683692, 1641718: 4433627,
+  1641722: 4683750, 1641723: 4683736, 1641724: 5105806, 1641729: 5105839, 1641730: 4712896, 1641731: 5104155,
+  1641736: 4432187, 1641737: 5105637, 1641738: 4431752, 1641739: 4431736, 1641740: 4432247, 1641744: 4600663,
+  1641747: 4433607, 1641750: 4576060, 1641759: 5106283, 1641761: 4702670, 1641763: 5105553, 1641764: 4709138,
+  1641765: 4595400, 1641767: 4433076, 1641771: 4398207, 1641775: 4683689, 1641778: 4395650, 1641780: 4433569,
+  1641783: 4702382, 1641790: 4701225, 1641796: 4601025, 1641807: 4702134, 1641809: 4397689, 1641824: 4711294,
+  1641842: 4683771, 1641854: 4701233, 1641869: 4397784, 1641871: 4066268, 1641989: 4397449, 1642066: 4431772,
+  1642258: 5211175, 1642259: 5160992, 1642260: 5159925, 1642261: 4897943, 1642262: 4895758, 1642263: 4711272,
+  1642264: 4845367, 1642266: 4684272, 1642267: 4845374, 1642268: 4683766, 1642269: 4433188, 1642270: 5105565,
+  1642271: 4684793, 1642272: 4683778, 1642273: 5174563, 1642274: 5061589, 1642275: 5211176, 1642276: 5105623,
+  1642277: 5157066, 1642278: 4433225, 1642281: 4683747, 1642284: 4917149, 1642285: 4433083, 1642345: 4601023,
+  1642346: 4888725, 1642347: 4432241, 1642348: 4711297, 1642349: 4900671, 1642350: 4698719, 1642352: 4431786,
+  1642353: 4845363, 1642355: 4683774, 1642357: 4713010, 1642358: 5170947, 1642359: 5211983, 1642363: 4702384,
+  1642366: 4593016, 1642367: 5107897, 1642377: 5112087, 1642382: 4592435, 1642383: 4896372, 1642384: 4592857,
+  1642389: 4592979, 1642394: 5075626, 1642400: 4431734, 1642403: 5107818, 1642404: 4700852, 1642419: 4431893,
+  1642434: 5177362, 1642449: 4397882, 1642450: 5107199, 1642461: 4592427, 1642484: 4431941, 1642502: 4897449,
+  1642504: 4397114, 1642578: 5106708, 1642615: 4279143, 1642843: 5041939, 1642844: 5037871, 1642845: 5124612,
+  1642846: 4873138, 1642847: 5144091, 1642848: 5238230, 1642849: 5279130, 1642851: 5061575, 1642852: 4869780,
+  1642853: 5105977, 1642854: 4873201, 1642855: 5242496, 1642856: 5175643, 1642857: 5214640, 1642859: 5239561,
+  1642860: 5144126, 1642862: 5239590, 1642863: 5203685, 1642864: 5175647, 1642865: 5175737, 1642866: 5279133,
+  1642867: 5093267, 1642868: 5061568, 1642873: 4702745, 1642874: 5107173, 1642875: 4898371, 1642876: 5060631,
+  1642877: 4432185, 1642878: 5023693, 1642879: 5242502, 1642880: 4697268, 1642881: 5214989, 1642882: 4683742,
+  1642883: 4602025, 1642885: 5289900, 1642889: 4873090, 1642892: 5241364, 1642905: 5217746, 1642907: 4903027,
+  1642910: 4593043, 1642911: 5157587, 1642912: 5061585, 1642914: 4781746, 1642918: 4702656, 1642920: 4702352,
+  1642927: 4432586, 1642928: 4433174, 1642942: 4683934, 1642948: 4433629, 1642949: 5108024, 1642954: 4897262,
+  1642959: 4706557, 1642962: 5037873, 1642964: 4684208, 1643018: 4433149, 1643022: 4683730, 1643024: 4702972,
+  1643052: 5174655, 1643113: 4702099, 1643133: 4596528, 1643257: 4703889, 1643265: 4684682, 1643407: 5142718,
+  1643408: 5041955, 1643409: 5041935, 1643410: 5095151, 1643411: 5142620, 1643412: 5149077, 1643413: 5254165,
+  1643414: 5101761, 1643415: 5082206, 1643416: 5142621, 1643417: 5164559, 1643418: 5113969, 1643419: 5281370,
+  1643509: 5041951, 1643510: 5231919, 1643512: 5149115, 1643515: 5060701, 1643516: 4873153, 1643517: 4848625,
+  1643520: 5041953, 1643530: 5174983, 1643536: 5258459, 1643538: 4870564, 1643542: 5105809, 1643544: 5106262,
+  1643547: 5279129, 1643548: 5105626, 1643551: 5107968, 1643552: 5105854, 1643553: 5107157, 1643555: 4703115,
+  1643558: 4432737, 1643567: 5106058, 1643568: 5105832, 1643570: 5105837, 1643572: 4684443, 1643576: 5105337,
+  1643588: 5106040, 1643589: 4838721, 1643590: 5105841, 1643591: 5105555, 1643595: 4683860, 1643621: 4837356,
+  1643624: 4565698, 1643633: 4703396, 1643637: 4898010, 1643640: 5106261, 1643717: 5105800, 1643721: 5105817,
+  1643738: 4712862, 1643813: 4065813
+};
+function sharePortrait(id) {
+  const athlete = sharePhotoIds[id];
+  if (!athlete) return null;
+  const league = id === 1642578 || id === 1643572 ? 'mens-college-basketball' : 'nba';
+  return new Promise(resolve => {
+    const img = new Image();
+    const finish = value => {
+      clearTimeout(timer);
+      img.onload = img.onerror = null;
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(null), 2500);
+    img.crossOrigin = 'anonymous';
+    img.onload = () => finish(img.naturalWidth > 1 && img.naturalHeight > 1 ? img : null);
+    img.onerror = () => finish(null);
+    img.src = `https://a.espncdn.com/i/headshots/${league}/players/full/${athlete}.png`;
+  });
+}
+
+function drawSharePortrait(x, img, p, t, HF, BF) {
+  x.save();
+  x.beginPath();
+  x.moveTo(912, 0); x.lineTo(1200, 0); x.lineTo(1200, 597); x.lineTo(832, 597); x.closePath();
+  x.clip();
+  x.fillStyle = t.c1; x.fillRect(830, 0, 370, 597);
+  const light = x.createRadialGradient(1030, 165, 8, 1030, 165, 290);
+  light.addColorStop(0, '#ffffff52'); light.addColorStop(1, '#ffffff00');
+  x.fillStyle = light; x.fillRect(830, 0, 370, 597);
+  const height = 416, width = height * img.naturalWidth / img.naturalHeight;
+  x.drawImage(img, 1030 - width / 2, 48, width, height);
+  const fade = x.createLinearGradient(0, 322, 0, 464);
+  fade.addColorStop(0, '#10121800'); fade.addColorStop(1, '#101218');
+  x.fillStyle = fade; x.fillRect(830, 322, 370, 275);
+  x.textAlign = 'center'; x.fillStyle = '#fff';
+  x.font = `800 32px ${HF}`;
+  x.fillText(`${t.city} ${t.name}`.toUpperCase(), 1025, 485, 300);
+  const pos = { G: 'Guard', F: 'Forward', C: 'Center' }[p.pos];
+  x.font = `600 22px ${BF}`; x.fillStyle = '#dfe3eb';
+  x.fillText([p.num != null && p.num !== '' ? '#' + p.num : '', pos, p.ht ? String(p.ht).replace('-', '′') + '″' : '', p.age ? 'Age ' + p.age : ''].filter(Boolean).join('  ·  '), 1025, 524, 300);
+  x.restore();
+}
+
 async function answerImage(a) {
   const W = 1200, H = 675, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), HF = '"Barlow Condensed", Barlow, system-ui, sans-serif', BF = 'Barlow, system-ui, sans-serif', INK = '#f6efe4', MUTE = '#b3a898', HOT = '#ff5a4d';
   try { await Promise.all([document.fonts.load('800 60px "Barlow Condensed"'), document.fonts.load('600 26px Barlow')]); } catch { }
   const fit0 = (s, w) => { s = String(s); while (s.length > 1 && x.measureText(s).width > w) s = s.slice(0, -1); return s; };
-  const nm = String(a.title).split(':')[0].split(/ vs\.? /)[0].trim(), p = D.players.find(q => q.name === nm), t = p ? D.T[p.team] : D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name || nm === `${t.city} ${t.name}` || nm === t.name), c1 = t?.c1 || '#e8622c', c2 = t?.c2 || '#2146b8';
+  const nm = String(a.title).split(':')[0].split(/ vs\.? /)[0].trim(), p = D.P.get(a.playerId) || D.players.find(q => q.name === nm), t = p ? D.T[p.team] : D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name || nm === `${t.city} ${t.name}` || nm === t.name), c1 = t?.c1 || '#e8622c', c2 = t?.c2 || '#2146b8';
   const F0 = (a.figs || []), tb0 = (a.blocks || []).find(b => b?.t === 'table' && b.rows.length), du0 = (a.blocks || []).find(b => b?.t === 'duel' && b.names?.length === 2), pan = !!p && !du0 && (F0.length > 0 || !tb0), CW = pan ? 770 : W - 120;
   const lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return .3; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
   { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1a1511'); g.addColorStop(1, '#0f0c0a'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
   // faint court lines behind everything, so the card never has a dead area
   x.save(); x.globalAlpha = .07; x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.arc(W * .46, H + 120, 430, Math.PI, 2 * Math.PI); x.stroke(); x.beginPath(); x.arc(W * .46, H + 120, 150, Math.PI, 2 * Math.PI); x.stroke(); x.strokeRect(W * .46 - 150, H - 230, 300, 300); x.restore();
-  if (pan) { // team-colour panel with a drawn jersey (no photographs)
+  if (pan) {
     x.save(); x.beginPath(); x.moveTo(900, 0); x.lineTo(W, 0); x.lineTo(W, H - 78); x.lineTo(820, H - 78); x.closePath(); x.clip(); const g = x.createLinearGradient(820, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c1); x.fillStyle = g; x.fillRect(800, 0, 400, H); x.globalAlpha = .16; x.fillStyle = '#000'; x.fillRect(800, H * .5, 400, H); x.globalAlpha = .12; x.fillStyle = lum(c1) > .55 ? '#000' : '#fff'; x.font = `800 420px ${HF}`; x.textAlign = 'center'; x.fillText(String(p.num || p.team), 1030, 520); x.restore(); x.textAlign = 'left';
     x.fillStyle = c2; x.beginPath(); x.moveTo(900, 0); x.lineTo(912, 0); x.lineTo(832, H - 78); x.lineTo(820, H - 78); x.closePath(); x.fill();
-    const jx = 1036, jy = 120, jw = 230, jh = 300, lightJ = lum(c1) < .5, body = lightJ ? '#f6efe4' : '#17120e', trim = c2, numc = lum(body) > .5 ? (lum(c1) < .75 ? c1 : '#17120e') : (lum(c1) > .35 ? c1 : '#f6efe4');
-    x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 26; x.shadowOffsetY = 10; x.beginPath(); x.moveTo(jx - jw * .30, jy); x.quadraticCurveTo(jx, jy + jh * .22, jx + jw * .30, jy); x.lineTo(jx + jw * .46, jy + jh * .02); x.quadraticCurveTo(jx + jw * .36, jy + jh * .30, jx + jw * .5, jy + jh * .42); x.lineTo(jx + jw * .5, jy + jh); x.lineTo(jx - jw * .5, jy + jh); x.lineTo(jx - jw * .5, jy + jh * .42); x.quadraticCurveTo(jx - jw * .36, jy + jh * .30, jx - jw * .46, jy + jh * .02); x.closePath(); x.fillStyle = body; x.fill(); x.restore();
-    x.lineWidth = 9; x.strokeStyle = trim; x.lineJoin = 'round'; x.beginPath(); x.moveTo(jx - jw * .30, jy + 3); x.quadraticCurveTo(jx, jy + jh * .22 + 3, jx + jw * .30, jy + 3); x.stroke(); x.beginPath(); x.moveTo(jx + jw * .46, jy + jh * .03); x.quadraticCurveTo(jx + jw * .36, jy + jh * .30, jx + jw * .5 - 3, jy + jh * .42); x.stroke(); x.beginPath(); x.moveTo(jx - jw * .46, jy + jh * .03); x.quadraticCurveTo(jx - jw * .36, jy + jh * .30, jx - jw * .5 + 3, jy + jh * .42); x.stroke(); x.fillStyle = trim; x.fillRect(jx - jw * .5, jy + jh - 14, jw, 14);
-    x.textAlign = 'center'; x.fillStyle = numc; x.font = `800 30px ${HF}`; x.fillText(p.team, jx, jy + jh * .40); let ns = 150; do { x.font = `800 ${ns}px ${HF}`; ns -= 6; } while (ns > 60 && x.measureText(String(p.num || '')).width > jw * .72); x.fillText(String(p.num ?? ''), jx, jy + jh * .86);
-    x.fillStyle = lum(c1) > .55 ? '#17120e' : '#fff'; x.font = `800 30px ${HF}`; x.fillText(fit0(`${t.city} ${t.name}`.toUpperCase(), 300), jx, jy + jh + 62); x.font = `600 21px ${BF}`; x.globalAlpha = .85; x.fillText([{ G: 'Guard', F: 'Forward', C: 'Center' }[p.pos], p.ht ? String(p.ht).replace('-', '′') + '″' : '', p.age ? 'Age ' + p.age : ''].filter(Boolean).join('  ·  '), jx, jy + jh + 94); x.globalAlpha = 1; x.textAlign = 'left'; }
+    const portrait = await sharePortrait(p.id);
+    if (portrait) drawSharePortrait(x, portrait, p, t, HF, BF);
+    else {
+      const jx = 1036, jy = 120, jw = 230, jh = 300, lightJ = lum(c1) < .5, body = lightJ ? '#f6efe4' : '#17120e', trim = c2, numc = lum(body) > .5 ? (lum(c1) < .75 ? c1 : '#17120e') : (lum(c1) > .35 ? c1 : '#f6efe4');
+      x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 26; x.shadowOffsetY = 10; x.beginPath(); x.moveTo(jx - jw * .30, jy); x.quadraticCurveTo(jx, jy + jh * .22, jx + jw * .30, jy); x.lineTo(jx + jw * .46, jy + jh * .02); x.quadraticCurveTo(jx + jw * .36, jy + jh * .30, jx + jw * .5, jy + jh * .42); x.lineTo(jx + jw * .5, jy + jh); x.lineTo(jx - jw * .5, jy + jh); x.lineTo(jx - jw * .5, jy + jh * .42); x.quadraticCurveTo(jx - jw * .36, jy + jh * .30, jx - jw * .46, jy + jh * .02); x.closePath(); x.fillStyle = body; x.fill(); x.restore();
+      x.lineWidth = 9; x.strokeStyle = trim; x.lineJoin = 'round'; x.beginPath(); x.moveTo(jx - jw * .30, jy + 3); x.quadraticCurveTo(jx, jy + jh * .22 + 3, jx + jw * .30, jy + 3); x.stroke(); x.beginPath(); x.moveTo(jx + jw * .46, jy + jh * .03); x.quadraticCurveTo(jx + jw * .36, jy + jh * .30, jx + jw * .5 - 3, jy + jh * .42); x.stroke(); x.beginPath(); x.moveTo(jx - jw * .46, jy + jh * .03); x.quadraticCurveTo(jx - jw * .36, jy + jh * .30, jx - jw * .5 + 3, jy + jh * .42); x.stroke(); x.fillStyle = trim; x.fillRect(jx - jw * .5, jy + jh - 14, jw, 14);
+      x.textAlign = 'center'; x.fillStyle = numc; x.font = `800 30px ${HF}`; x.fillText(p.team, jx, jy + jh * .40); let ns = 150; do { x.font = `800 ${ns}px ${HF}`; ns -= 6; } while (ns > 60 && x.measureText(String(p.num || '')).width > jw * .72); x.fillText(String(p.num ?? ''), jx, jy + jh * .86);
+      x.fillStyle = lum(c1) > .55 ? '#17120e' : '#fff'; x.font = `800 30px ${HF}`; x.fillText(fit0(`${t.city} ${t.name}`.toUpperCase(), 300), jx, jy + jh + 62); x.font = `600 21px ${BF}`; x.globalAlpha = .85; x.fillText([{ G: 'Guard', F: 'Forward', C: 'Center' }[p.pos], p.ht ? String(p.ht).replace('-', '′') + '″' : '', p.age ? 'Age ' + p.age : ''].filter(Boolean).join('  ·  '), jx, jy + jh + 94); x.globalAlpha = 1; x.textAlign = 'left';
+    }
+  }
   else { x.fillStyle = c1; x.fillRect(0, 0, W * .78, 14); x.fillStyle = c2; x.fillRect(W * .78, 0, W, 14); }
   const fit = (s, w) => { s = String(s); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
   const wrap = (s, w, n) => { const L = []; let l = ''; for (const wd of String(s).split(' ')) { const u = l ? l + ' ' + wd : wd; if (x.measureText(u).width > w && l) { L.push(l); l = wd; } else l = u; } L.push(l); if (L.length > n) { L.length = n; L[n - 1] = fit(L[n - 1] + ' …', w); } return L; };
   let y = 78; x.textBaseline = 'alphabetic';
   if (a.kicker) { x.font = `600 24px ${BF}`; x.fillStyle = MUTE; x.fillText(fit(a.kicker.toUpperCase(), CW), 60, y); y += 62; } else y += 30;
   x.font = `800 66px ${HF}`; x.fillStyle = INK; for (const l of wrap(a.title, CW, 2)) { x.fillText(l, 60, y); y += 68; }
-  y -= 14; x.font = `500 32px ${BF}`; x.fillStyle = INK; for (const l of wrap(a.headline || '', CW, pan ? 3 : 2)) { x.fillText(l, 60, y); y += 42; }
+  y -= 14; x.font = `500 32px ${BF}`; x.fillStyle = INK; for (const l of wrap(String(a.headline || '').replace(/(\d+) (games?)\b/g, '$1\u00a0$2'), CW, pan ? 3 : 2)) { x.fillText(l, 60, y); y += 42; }
   const bot = H - 92, F = (a.figs || []).slice(0, pan ? 10 : 6), tb = (a.blocks || []).find(b => b?.t === 'table' && b.rows.length), du = (a.blocks || []).find(b => b?.t === 'duel' && b.names?.length === 2);
   if (F.length) { const per = F.length > 5 ? Math.ceil(F.length / 2) : F.length, rows = Math.ceil(F.length / per), fw = CW / per, RH = rows > 1 ? 128 : 150; let fy0 = Math.max(y + 34, bot - rows * RH + (rows > 1 ? 14 : 0)); F.forEach((f, i) => { const fx = 60 + (i % per) * fw, fy = fy0 + Math.floor(i / per) * RH, big = rows > 1 ? 54 : 68; x.font = `600 ${rows > 1 ? 19 : 22}px ${BF}`; x.fillStyle = MUTE; x.fillText(fit(String(f.l).toUpperCase(), fw - 16), fx, fy); let fs = big; do { x.font = `800 ${fs}px ${HF}`; fs -= 4; } while (fs > 30 && x.measureText(String(f.v)).width > fw - 18); x.fillStyle = f.b ? HOT : INK; x.fillText(String(f.v), fx, fy + big); if (f.n) { x.font = `400 ${rows > 1 ? 17 : 19}px ${BF}`; x.fillStyle = MUTE; x.fillText(fit(f.n, fw - 16), fx, fy + big + (rows > 1 ? 24 : 32)); } if (f.q != null) { const bw = Math.min(fw - 30, 150), by = fy + big + (rows > 1 ? 34 : 44); x.fillStyle = '#3a322b'; x.fillRect(fx, by, bw, 5); x.fillStyle = f.q >= 50 ? HOT : '#5b86f0'; x.fillRect(fx, by, Math.max(4, bw * f.q / 100), 5); } }); }
   else if (du) { const R = du.rows.filter(r => r?.a != null && r.b != null).slice(1, 1 + clamp(Math.floor((bot - y - 70) / 46), 1, 6)), cx = W / 2; let ty = y + 40; x.font = `800 34px ${HF}`; x.fillStyle = INK; x.textAlign = 'right'; x.fillText(fit(du.names[0], 400), cx - 150, ty); x.textAlign = 'left'; x.fillText(fit(du.names[1], 400), cx + 150, ty); ty += 50; R.forEach(r => { x.font = `600 21px ${BF}`; x.fillStyle = MUTE; x.textAlign = 'center'; x.fillText(String(r.l).toUpperCase(), cx, ty); x.font = `800 36px ${HF}`; x.textAlign = 'right'; x.fillStyle = r.w === 0 ? HOT : INK; x.fillText(String(r.a), cx - 150, ty + 2); x.textAlign = 'left'; x.fillStyle = r.w === 1 ? HOT : INK; x.fillText(String(r.b), cx + 150, ty + 2); ty += 46; }); x.textAlign = 'left'; }
