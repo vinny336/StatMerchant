@@ -544,6 +544,13 @@ def make_proj():
 try: PROJ = make_proj()
 except Exception as e: print('projections failed:', e); PROJ = None
 import datetime
+# trades the box-score source has not caught up with: refresh/moves.json holds [player id, old team, new team, note]. A line does nothing once the source shows the new team.
+try:
+    for _m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'moves.json'))):
+        for _r in players:
+            if _r[0] == _m[0] and _r[2] == _m[1]: _r[2] = _m[2]; print('move applied:', _r[1], _m[1], '->', _m[2])
+except FileNotFoundError: pass
+except Exception as e_: print('moves.json skipped:', e_)
 dump('core.json', dict(season=CUR, through=ld, proj=PROJ, built=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), bio=BIO, stats=[d for d, _ in S], star=star, injuries=inj, teams=teams, schedule=sched, players=players))
 
 # ---------------- extras: play types, matchups, lineups

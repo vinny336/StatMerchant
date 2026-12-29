@@ -57,13 +57,13 @@ const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', '
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 /* ---------- player stats and percentiles */
-const MODES = { g: 'Per game', p36: 'Per 36 min', p100: 'Per 100 poss', tot: 'Totals' };
+const MODES = { g: 'Per game', p36: 'Per 36 min', p100: 'Per 100 poss', p75: 'Per 75 poss', tot: 'Totals' };
 function val(p, k, m = 'g') {
   const s = D.S[k], v = p.s[s.i]; if (v == null) return null;
   if (s.t !== 't' || m === 'tot') return v;
   const d = s.dk && p.dn[s.dk], gp = d ? d[0] : p.gp, min = d ? d[1] : p.min; // tracking stats count only the games the cameras logged
   if (m === 'p36') return min ? v / min * 36 : null;
-  if (m === 'p100') return p.poss && min ? v / (p.poss * min / p.min) * 100 : null;
+  if (m === 'p100' || m === 'p75') return p.poss && min ? v / (p.poss * min / p.min) * (m === 'p75' ? 75 : 100) : null;
   return gp ? v / gp : null;
 }
 function fmt(k, v, m = 'g') {
