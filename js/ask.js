@@ -266,6 +266,7 @@ function spell(q) {
 async function ask(q, quick) { let q2 = q; if (!FAN_BUSY) { try { if (D.players?.length && D.teams?.length) q2 = spell(q); } catch (e) { q2 = q; } } let r = await ask0(q2, quick); if (q2 !== q && (!r || !r.ok)) { const r0 = await ask0(q, quick); if (r0 && r0.ok) { r = r0; q2 = q; } } if (q2 !== q && r && r.ok && !r.fixed) r.fixed = q2.trim(); return FAN_BUSY ? r : guard(q2, r); }
 async function ask0(q, quick) {
   q = fixq(q);
+  if (/\bnet\b(?! ?(points|pts|rating|rtg|ratings))/i.test(q) && !/\b(most|highest|best|top|leaders?|leading|who|worst|lowest|players?|tnet|onet|dnet)\b/i.test(q)) { try { if (D.players) { const P0 = parse(q); if (P0.teams.length >= 1 && !P0.players.length) q = String(q).replace(/\bnet\b(?! ?(points|pts|rating|rtg|ratings))/i, 'net rating'); } } catch (e) { } }
   { const MN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']; q = String(q)
       .replace(/\b(\d{1,2})\/(\d{1,2})\/((?:19|20)\d\d)\b/g, (m, a, b, y) => +a >= 1 && +a <= 12 ? `${MN[+a - 1]} ${+b} ${y}` : m)
       .replace(/\bx-?mas\b/gi, 'christmas').replace(/\b(\d{1,2})g\b(?= (stretch|span|run|window|sample|period))/gi, '$1 game').replace(/\b(hottest|best) (\d{1,2}) games\b(?! (stretch|span|run|in a row))/gi, 'best $2 game stretch').replace(/\b(coldest|worst) (\d{1,2}) games\b(?! (stretch|span|run|in a row))/gi, 'worst $2 game stretch')
