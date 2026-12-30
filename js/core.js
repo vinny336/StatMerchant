@@ -314,7 +314,7 @@ function milestones() {
 /* ---------- live layer: scores and box scores for games played since the last data update, read from ESPN's public scoreboard by the visitor's browser.
    It only fills games the site has no score for yet. When the regular update lands, the site's own numbers take over. */
 const ESPN_AB = { GS: 'GSW', NY: 'NYK', SA: 'SAS', NO: 'NOP', UTAH: 'UTA', UTH: 'UTA', WSH: 'WAS', PHO: 'PHX', BK: 'BKN', NJ: 'BKN' };
-const LIVE = { days: {}, t: {}, box: {}, on: (() => { try { return /[?&]live=1/.test(location.search) || localStorage.getItem('live') === '1'; } catch (e) { return false; } })() };
+const LIVE = { days: {}, t: {}, box: {}, on: (() => { try { return !/[?&]live=0/.test(location.search) && /(^|\.)statmerchant\.net$|^localhost$|^127\.0\.0\.1$/.test(location.hostname); } catch (e) { return false; } })() };
 const liveDates = () => { if (!D.schedule || !D.through) return []; const t = today(), ds = [...new Set(D.schedule.filter(g => g.date > D.through && g.date <= t && (g.hs == null || g.live)).map(g => g.date))].sort(); return ds.slice(-3); };
 function applyLive(date, G) { let ch = 0; for (const g of D.schedule) { if (g.date !== date || (g.hs != null && !g.live)) continue; const x = G.find(y => y.h === g.h && y.a === g.a); if (!x || x.state === 'pre') continue; const was = g.live ? `${g.live.hs}|${g.live.as}|${g.live.detail}|${g.live.done}` : ''; g.live = x; if (x.done && x.hs !== x.as) { g.hs = x.hs; g.as = x.as; } if (was !== `${x.hs}|${x.as}|${x.detail}|${x.done}`) ch = 1; } return ch; }
 async function loadLive(date, force) {
