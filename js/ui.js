@@ -505,7 +505,51 @@ function drawSharePortrait(x, img, p, t, HF, BF, stint) {
   x.restore();
 }
 
+/* a team's game as a picture to post: a scoreboard in both teams' colours over the top performers. Drawn on a canvas, no photographs or logos. */
+async function gameImage(a) {
+  const g = a.gc, W = 1200, H = 675, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), HF = '"Barlow Condensed", Barlow, system-ui, sans-serif', BF = 'Barlow, system-ui, sans-serif', INK = '#f6efe4', MUTE = '#b3a898', HOT = '#ff5a4d';
+  try { await Promise.all([document.fonts.load('800 60px "Barlow Condensed"'), document.fonts.load('600 26px Barlow')]); } catch { }
+  const lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return .3; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; }, on = h => lum(h) > .6 ? '#17120e' : '#ffffff';
+  const fit = (s, w) => { s = String(s); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+  const T = D.T[g.tm] || { ab: g.tm, name: g.tm, city: '', c1: '#e8622c', c2: '#2146b8' }, O = D.T[g.opp] || { ab: g.opp, name: g.opp, city: '', c1: '#2146b8', c2: '#e8622c' }, HH = 204;
+  let oc = O.c1; if (Math.abs(lum(oc) - lum(T.c1)) < .08 && O.c2) oc = O.c2;   // two teams in near-identical colours: use the other team's second colour
+  { const b = x.createLinearGradient(0, 0, 0, H); b.addColorStop(0, '#191410'); b.addColorStop(1, '#0d0a08'); x.fillStyle = b; x.fillRect(0, 0, W, H); }
+  x.save(); x.globalAlpha = .06; x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, H + 150, 420, Math.PI, 2 * Math.PI); x.stroke(); x.beginPath(); x.arc(W / 2, H + 150, 140, Math.PI, 2 * Math.PI); x.stroke(); x.restore();
+  // the scoreboard: this team on the left, the opponent on the right, split on a slant
+  const half = (left, col, t, score, won, rec) => { x.save(); x.beginPath(); if (left) { x.moveTo(0, 0); x.lineTo(W / 2 + 34, 0); x.lineTo(W / 2 - 34, HH); x.lineTo(0, HH); } else { x.moveTo(W / 2 + 34, 0); x.lineTo(W, 0); x.lineTo(W, HH); x.lineTo(W / 2 - 34, HH); } x.closePath(); x.clip();
+    x.fillStyle = col; x.fillRect(0, 0, W, HH); const sh = x.createLinearGradient(0, 0, 0, HH); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.34)'); x.fillStyle = sh; x.fillRect(0, 0, W, HH);
+    const ink = on(col); x.globalAlpha = .13; x.fillStyle = ink; x.font = `800 300px ${HF}`; x.textAlign = left ? 'left' : 'right'; x.fillText(t.ab, left ? -14 : W + 14, HH + 44); x.globalAlpha = 1;
+    x.fillStyle = ink; x.textAlign = left ? 'left' : 'right'; const ex = left ? 60 : W - 60; x.globalAlpha = .82; x.font = `600 21px ${BF}`; x.fillText(`${left ? (g.home ? 'HOME' : 'AWAY') : (g.home ? 'AWAY' : 'HOME')}${rec ? '  ·  ' + rec : ''}`, ex, 52); x.globalAlpha = 1;
+    x.font = `800 54px ${HF}`; x.fillText(fit(String(t.name).toUpperCase(), 330), ex, 106); x.globalAlpha = .82; x.font = `600 22px ${BF}`; x.fillText(fit(t.city || '', 330), ex, 138); x.globalAlpha = won ? 1 : .62;
+    x.font = `800 150px ${HF}`; x.textAlign = left ? 'right' : 'left'; x.fillText(String(score), left ? W / 2 - 62 : W / 2 + 62, 162); x.restore(); };
+  half(true, T.c1, T, g.ts, g.win, g.rec); half(false, oc, O, g.os, !g.win, g.orec);
+  x.save(); x.strokeStyle = '#0d0a08'; x.lineWidth = 10; x.beginPath(); x.moveTo(W / 2 + 34, -4); x.lineTo(W / 2 - 34, HH + 4); x.stroke(); x.restore();
+  x.fillStyle = (T.c2 && lum(T.c2) > .12 ? T.c2 : '#e8622c'); x.fillRect(0, HH, W / 2 - 34, 6); x.fillStyle = (O.c2 && lum(O.c2) > .12 ? O.c2 : '#e8622c'); x.fillRect(W / 2 - 34, HH, W, 6);
+  // status chip, centred on the split
+  { const lab = `${g.live ? 'LIVE' : 'FINAL'}${g.ot ? '/' + (g.ot > 1 ? g.ot : '') + 'OT' : ''}`; x.font = `800 22px ${HF}`; const w = x.measureText(lab).width + 30, cx = W / 2, cy = HH - 8; x.fillStyle = '#0d0a08'; x.beginPath(); x.roundRect ? x.roundRect(cx - w / 2, cy - 17, w, 34, 5) : x.rect(cx - w / 2, cy - 17, w, 34); x.fill(); x.fillStyle = g.live ? HOT : INK; x.textAlign = 'center'; x.fillText(lab, cx, cy + 8); x.textAlign = 'left'; }
+  // heading for the table
+  let y = HH + 50; x.font = `800 30px ${HF}`; x.fillStyle = INK; x.fillText(`${String(T.name).toUpperCase()} TOP PERFORMERS`, 60, y); x.font = `600 21px ${BF}`; x.fillStyle = MUTE; x.textAlign = 'right'; x.fillText(String(a.kicker || '').toUpperCase(), W - 60, y - 2); x.textAlign = 'left';
+  const R = g.rows.slice(0, 6), mx = Math.max(1, ...R.map(r => r.pts)), acc = lum(T.c1) > .28 ? T.c1 : (T.c2 && lum(T.c2) > .28 ? T.c2 : HOT), colx = { min: 560, pts: 668, reb: 760, ast: 846, fg: 950, f3: 1044, pm: 1140 };
+  y += 36; x.font = `600 17px ${BF}`; x.fillStyle = MUTE; x.fillText('PLAYER', 84, y); x.textAlign = 'right'; for (const [k, l] of [['min', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'], ['fg', 'FG'], ['f3', '3P'], ['pm', '+/-']]) x.fillText(l, colx[k], y); x.textAlign = 'left'; x.fillStyle = '#3a322b'; x.fillRect(60, y + 10, W - 120, 2);
+  const RH = 42; y += 12; R.forEach((r, i) => { const top = y + i * RH, base = top + 30; if (i % 2 === 0) { x.fillStyle = 'rgba(255,255,255,.035)'; x.fillRect(60, top + 2, W - 120, RH - 2); }
+    x.fillStyle = acc; x.globalAlpha = i === 0 ? 1 : .35; x.fillRect(60, top + 2, 6, RH - 2); x.globalAlpha = 1;
+    x.font = `${i === 0 ? 700 : 600} 25px ${BF}`; x.fillStyle = INK; x.fillText(fit(r.name, 330), 84, base);
+    // a bar for his share of the top score, sitting under the points
+    x.fillStyle = acc; x.globalAlpha = .2; x.fillRect(colx.pts - 78, top + 7, 86 * r.pts / mx, RH - 12); x.globalAlpha = 1;
+    x.textAlign = 'right'; x.font = `500 23px ${BF}`; x.fillStyle = MUTE; x.fillText(String(r.min), colx.min, base); x.font = `800 31px ${HF}`; x.fillStyle = INK; x.fillText(String(r.pts), colx.pts, base + 1);
+    x.font = `600 24px ${BF}`; x.fillStyle = INK; x.fillText(String(r.reb), colx.reb, base); x.fillText(String(r.ast), colx.ast, base); x.font = `500 23px ${BF}`; x.fillStyle = '#d9cfc0'; x.fillText(`${r.fgm}-${r.fga}`, colx.fg, base); x.fillText(`${r.f3m}-${r.f3a}`, colx.f3, base);
+    x.font = `700 23px ${BF}`; x.fillStyle = r.pm > 0 ? '#63d08a' : r.pm < 0 ? '#ff7a6e' : MUTE; x.fillText(r.pm == null ? '–' : (r.pm > 0 ? '+' : '') + r.pm, colx.pm, base); x.textAlign = 'left'; });
+  // team totals against the opponent's, on one line
+  if (g.tot) { const ty = y + R.length * RH + 34, P = v => (v * 100).toFixed(1) + '%', items = [['FG', `${g.tot.fgm}-${g.tot.fga}`, g.tot.fga ? P(g.tot.fgm / g.tot.fga) : ''], ['3P', `${g.tot.f3m}-${g.tot.f3a}`, g.tot.f3a ? P(g.tot.f3m / g.tot.f3a) : ''], ['REB', String(g.tot.reb), g.otot ? `opp ${g.otot.reb}` : ''], ['AST', String(g.tot.ast), g.otot ? `opp ${g.otot.ast}` : ''], ['TOV', String(g.tot.tov), g.otot ? `opp ${g.otot.tov}` : '']]; let tx = 60; x.font = `800 22px ${HF}`; x.fillStyle = MUTE; x.fillText('TEAM', tx, ty); tx += 74;
+    for (const [l, v, n] of items) { x.font = `600 17px ${BF}`; x.fillStyle = MUTE; x.fillText(l, tx, ty - 1); tx += x.measureText(l).width + 9; x.font = `700 23px ${BF}`; x.fillStyle = INK; x.fillText(v, tx, ty); tx += x.measureText(v).width + 9; if (n) { x.font = `500 18px ${BF}`; x.fillStyle = MUTE; x.fillText(n, tx, ty - 1); tx += x.measureText(n).width; } tx += 30; } }
+  x.fillStyle = '#3a322b'; x.fillRect(60, H - 78, W - 120, 2);
+  { const bx = 84, by = H - 40; x.beginPath(); x.arc(bx, by, 20, 0, 7); x.fillStyle = '#e8622c'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 3.5; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(bx - 12, by + 8); x.lineTo(bx - 3, by); x.lineTo(bx + 3, by + 4); x.lineTo(bx + 12, by - 8); x.stroke(); x.beginPath(); x.arc(bx + 12, by - 8, 4.5, 0, 7); x.fillStyle = '#d92b1f'; x.fill(); }
+  x.font = `800 34px ${HF}`; x.fillStyle = INK; x.fillText('STAT', 116, H - 28); x.fillStyle = HOT; x.fillText('MERCHANT', 116 + x.measureText('STAT').width, H - 28);
+  x.font = `600 24px ${BF}`; x.fillStyle = MUTE; x.textAlign = 'right'; x.fillText('statmerchant.net', W - 60, H - 30); x.textAlign = 'left';
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
 async function answerImage(a) {
+  if (a && a.gc) { try { return await gameImage(a); } catch (e) { } }
   a = cardFigs(a);
   const W = 1200, H = 675, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), HF = '"Barlow Condensed", Barlow, system-ui, sans-serif', BF = 'Barlow, system-ui, sans-serif', INK = '#f6efe4', MUTE = '#b3a898', HOT = '#ff5a4d';
   try { await Promise.all([document.fonts.load('800 60px "Barlow Condensed"'), document.fonts.load('600 26px Barlow')]); } catch { }
