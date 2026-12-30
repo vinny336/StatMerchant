@@ -27,7 +27,9 @@ async function loadCore(onBytes) {
   D.season = c.season; D.through = c.through; D.built = c.built; D.proj = PROJ_ON ? c.proj : null; D.star = c.star; D.stats = c.stats; D.injuries = c.injuries; D.teams = c.teams;
   c.stats.forEach((s, i) => { s.i = i; D.S[s.k] = s; });
   c.teams.forEach(t => D.T[t.ab] = t);
-  D.players = c.players.map(r => { const p = {}; c.bio.forEach((k, i) => p[k] = r[i]); p.s = r.slice(c.bio.length); p.f = fold(p.name); return p; });
+  // G, F or C follows the depth-chart position when there is one, so a point guard the league lists as F-G is grouped with guards everywhere
+  const G3 = { PG: 'G', SG: 'G', SF: 'F', PF: 'F', C: 'C' };
+  D.players = c.players.map(r => { const p = {}; c.bio.forEach((k, i) => p[k] = r[i]); p.s = r.slice(c.bio.length); p.f = fold(p.name); p.posL = p.pos; if (G3[D.pos5[p.id]]) p.pos = G3[D.pos5[p.id]]; return p; });
   D.players.forEach(p => D.P.set(p.id, p));
   { const O = D.S.orapm, F = D.S.drapm; if (O && F && !D.S.tnet) { // net points: the site's own estimate of points added above an average player, from RAPM and possessions played
       const src = 'Stat Merchant’s own estimate, built from this site’s adjusted plus-minus (RAPM) times the possessions he has played. It is the same idea as ESPN’s Net Points, but ESPN’s model is their own and is not open data, so these numbers will differ from theirs.';
