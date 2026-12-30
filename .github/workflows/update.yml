@@ -25,6 +25,7 @@ jobs:
       - run: python refresh/build.py raw data --fetch
       - run: python refresh/build_honors.py raw data || echo "honors step failed, keeping the last honors.json"
       - run: python refresh/build_contracts.py raw data || echo "contracts step failed, keeping the last contracts.json"
+      - run: python refresh/build_matchups.py raw data || echo "matchups step failed, keeping the last mucur.json"
       - run: python refresh/build_extra.py raw data || echo "draft, team seasons and win shares step failed, keeping the last files"
       - run: python refresh/build_pages.py .
       - run: |
