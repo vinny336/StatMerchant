@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Draft history, team seasons and split win shares for Stat Merchant.
 Usage: build_extra.py RAW OUT   (downloads the CSVs into RAW/x unless they are already there and --keep is given; reads OUT/history.json and OUT/core.json)
-Writes OUT/draft.json, OUT/teamhist.json and OUT/adv.json.
+Writes OUT/draft.json, OUT/teamhist.json, OUT/adv.json (win shares, VORP, games started), OUT/onoff.json (on/off and shot distances since 1996-97) and OUT/votes.json (award voting).
 Source: the open Basketball-Reference collections at github.com/sumitrodatta/bball-reference-datasets."""
 import sys, os, json, re, unicodedata, urllib.request, urllib.parse, time
 import pandas as pd
 RAW, OUT = sys.argv[1], sys.argv[2]; KEEP = '--keep' in sys.argv
 B = 'https://raw.githubusercontent.com/sumitrodatta/bball-reference-datasets/master/Data/'
-NAMES = ['Player Career Info.csv', 'Draft Pick History.csv', 'Team Summaries.csv', 'Team Stats Per Game.csv', 'Opponent Stats Per Game.csv', 'Advanced.csv']
+NAMES = ['Player Career Info.csv', 'Draft Pick History.csv', 'Team Summaries.csv', 'Team Stats Per Game.csv', 'Opponent Stats Per Game.csv', 'Advanced.csv', 'Player Totals.csv', 'Player Play By Play.csv', 'Player Shooting.csv', 'Player Award Shares.csv']
 SRC = f'{RAW}/x'; os.makedirs(SRC, exist_ok=True)
 for f in NAMES:
     dst = f'{SRC}/{f}'
@@ -75,6 +75,37 @@ R.sort()
 OUTS['adv.json'] = {'src': 'github.com/sumitrodatta/bball-reference-datasets', 'cols': ['id', 'season', 'ows', 'dws', 'ws', 'ws48', 'vorp', 'mp', 'per'], 'rows': R}
 print('advanced', len(R), 'player seasons')
 
+# ---- games and games started, added to each advanced row
+MULTI = ('TOT', '2TM', '3TM', '4TM', '5TM')
+def one_row(df):
+    """one row per player season: the combined row when he played for several teams"""
+    df = df[df.lg == 'NBA'].copy(); df['_m'] = df.team.isin(MULTI).astype(int)
+    return df.sort_values('_m').drop_duplicates(['player_id', 'season'], keep='last')
+t = one_row(pd.read_csv(f'{SRC}/Player Totals.csv')); GS = {(r.player_id, int(r.season)): (int(r.g), None if pd.isna(r.gs) else int(r.gs)) for r in t.itertuples()}
+inv = {i: b for b, i in BR.items()}
+for r in R:
+    g = GS.get((inv.get(r[0]), r[1])); r.extend([g[0], g[1]] if g else [None, None])
+OUTS['adv.json']['cols'] += ['g', 'gs']
+# ---- on/off and shot distances, from play-by-play (1996-97 on)
+p = one_row(pd.read_csv(f'{SRC}/Player Play By Play.csv')); sh = one_row(pd.read_csv(f'{SRC}/Player Shooting.csv')).set_index(['player_id', 'season'])
+SC = ['avg_dist_fga', 'percent_fga_from_x0_3_range', 'percent_fga_from_x3_10_range', 'percent_fga_from_x10_16_range', 'percent_fga_from_x16_3p_range', 'percent_fga_from_x3p_range', 'fg_percent_from_x0_3_range', 'fg_percent_from_x3_10_range', 'fg_percent_from_x10_16_range', 'fg_percent_from_x16_3p_range', 'fg_percent_from_x3p_range', 'percent_assisted_x2p_fg', 'percent_assisted_x3p_fg', 'num_of_dunks', 'percent_corner_3s_of_3pa', 'corner_3_point_percent', 'num_heaves_attempted', 'num_heaves_made']
+OO = []
+for r in p.itertuples():
+    i = BR.get(r.player_id)
+    if i is None: continue
+    k = (r.player_id, r.season); z = sh.loc[k] if k in sh.index else None
+    OO.append([i, int(r.season), None if pd.isna(r.mp) else int(r.mp), num(r.on_court_plus_minus_per_100_poss), num(r.net_plus_minus_per_100_poss), None if pd.isna(r.and1) else int(r.and1), None if pd.isna(r.points_generated_by_assists) else int(r.points_generated_by_assists)] + [None if z is None or pd.isna(z[c]) else (int(z[c]) if c.startswith('num_') else round(float(z[c]), 3 if c != 'avg_dist_fga' else 1)) for c in SC])
+OO.sort()
+OUTS['onoff.json'] = {'src': 'github.com/sumitrodatta/bball-reference-datasets', 'cols': ['id', 'season', 'mp', 'on', 'net', 'and1', 'astpts', 'dist', 'a03', 'a310', 'a1016', 'a163', 'a3', 'p03', 'p310', 'p1016', 'p163', 'p3', 'ast2', 'ast3', 'dunks', 'c3share', 'c3p', 'heava', 'heavm'], 'rows': OO}
+print('on/off and shooting', len(OO), 'player seasons')
+# ---- award voting
+v = pd.read_csv(f'{SRC}/Player Award Shares.csv'); v = v[v.award.str.startswith('nba ')]
+AW = {'nba mvp': 'mvp', 'nba dpoy': 'dpoy', 'nba roy': 'roy', 'nba smoy': 'smoy', 'nba mip': 'mip', 'nba clutch_poy': 'clutch'}
+VV = [[int(r.season), AW[r.award], str(r.player), BR.get(r.player_id), None if pd.isna(r.first) else int(r.first), None if pd.isna(r.pts_won) else int(r.pts_won), None if pd.isna(r.pts_max) else int(r.pts_max), num(r.share, 3), 1 if str(r.winner).upper() == 'TRUE' else 0] for r in v.itertuples() if r.award in AW]
+VV.sort(key=lambda r: (-r[0], r[1], -(r[7] or 0)))
+OUTS['votes.json'] = {'src': 'github.com/sumitrodatta/bball-reference-datasets', 'cols': ['season', 'award', 'player', 'id', 'first', 'pts', 'max', 'share', 'won'], 'rows': VV}
+print('award votes', len(VV))
+assert len(OO) > 14000 and len(VV) > 2500, 'on/off or votes look short'
 # sanity checks before anything is replaced: a short or broken download must not wipe good files
 assert len(rows) > 8000 and sum(1 for r in rows if r[6]) > 3000, 'draft list looks short'
 assert len(T) > 1600, 'team seasons look short'
