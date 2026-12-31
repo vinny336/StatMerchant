@@ -379,7 +379,7 @@ html:not(.nomo) #view>.w>section:not(.in) i[style*="width"],html:not(.nomo) #vie
 @font-face{font-family:"Barlow Condensed";font-weight:100 900;font-style:italic;font-display:swap;src:url(fonts/is-400ix.woff2) format("woff2");unicode-range:U+100-24F,U+1E00-1EFF}
 @font-face{font-family:Barlow;font-weight:100 900;font-display:swap;src:url(fonts/hg.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:100 900;font-display:swap;src:url(fonts/hgx.woff2) format("woff2");unicode-range:U+100-24F,U+1E00-1EFF}
-:root{--bg:light-dark(#fff,#0a0f33)!important;--ink:light-dark(#111,#f3f4ff)!important;--mute:light-dark(#5c5c66,#aab0dc)!important;--line:light-dark(#d6d6dc,#2b3270)!important;--soft:light-dark(#f4f5ff,#141a4d)!important;--bp:light-dark(#1b2be0,#aab4ff)!important;--bpf:light-dark(#1b2be0,#3d4cf0)!important;--bpt:light-dark(#eef0ff,#161d57)!important;--key:var(--bpf)!important;--key2:var(--bpf)!important;--link:var(--bp)!important;--nav:var(--bg)!important;--wtx:var(--ink)!important;--card:var(--bg)!important;--edge:var(--line)!important;--fld:var(--bg)!important;--wood1:var(--bg)!important;--wood2:var(--bg)!important;--maple:var(--bpt)!important;--maple2:var(--bpt)!important;--court:var(--bp)!important;--miss:var(--bp)!important;--hot:var(--bp)!important;--c0:light-dark(#1b2be0,#aab4ff)!important;--c1:light-dark(#111,#fff)!important;--c2:light-dark(#8f9bff,#6673f0)!important;--c3:light-dark(#9a9aa8,#7e84b8)!important}
+:root{--bg:light-dark(#fff,#000)!important;--ink:light-dark(#111,#f4f4f6)!important;--mute:light-dark(#5c5c66,#a3a3ad)!important;--line:light-dark(#d6d6dc,#2a2a30)!important;--soft:light-dark(#f4f5ff,#101013)!important;--bp:light-dark(#1b2be0,#aab4ff)!important;--bpf:light-dark(#1b2be0,#3d4cf0)!important;--bpt:light-dark(#eef0ff,#14162b)!important;--key:var(--bpf)!important;--key2:var(--bpf)!important;--link:var(--bp)!important;--nav:var(--bg)!important;--wtx:var(--ink)!important;--card:var(--bg)!important;--edge:var(--line)!important;--fld:var(--bg)!important;--wood1:var(--bg)!important;--wood2:var(--bg)!important;--maple:var(--bpt)!important;--maple2:var(--bpt)!important;--court:var(--bp)!important;--miss:var(--bp)!important;--hot:var(--bp)!important;--c0:light-dark(#1b2be0,#aab4ff)!important;--c1:light-dark(#111,#fff)!important;--c2:light-dark(#8f9bff,#6673f0)!important;--c3:light-dark(#9a9aa8,#7e84b8)!important}
 body{font-family:Barlow,system-ui,sans-serif;background:var(--bg)!important;color:var(--ink)}
 h1,h2,h3,.big,.logo{font-family:"Barlow Condensed",serif!important;font-weight:400!important;letter-spacing:-.005em!important;text-transform:none!important}
 h1 i,h2 i{font-style:italic}
@@ -549,6 +549,14 @@ footer a{color:#fff!important}
 .nwt{background:none!important;border:1px solid var(--bp)!important;color:var(--bp)!important;border-radius:999px!important;font-weight:400!important}
 .awk a{border:1px solid var(--bp)!important;border-radius:999px!important;color:var(--bp)!important;font-weight:400!important;padding:6px 15px!important}
 .awk a[aria-selected=true]{background:var(--bpf)!important;border-color:var(--bpf)!important;color:#fff!important}
+td[style*="background"],td[style*="background"] b,td[style*="background"] a{color:var(--ink)!important}
+td.b,td b{color:light-dark(#1b2be0,#f4f4f6)}
+@media(max-width:600px){.ph .wm{display:none!important}.gm div span:nth-child(2){font-size:16px!important;letter-spacing:-.01em!important}.gm div span.rc{font-size:14px!important}.gm div{gap:5px!important}}
+.hero svg{background:var(--bg)}
+tbody tr{transition:background .12s}
+.ans{border-color:var(--bp)!important}
+#ans .figs .fig{border-top-color:var(--bp)!important}
+header{position:sticky;top:0;z-index:30}
 
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
