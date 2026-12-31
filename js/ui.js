@@ -621,14 +621,14 @@ function shareSubject(K, o) {
     let sRows = rowsS, sH = r => r ? r * 62 + (r - 1) * 12 + 20 : 0; if (bot - y - sH(sRows) < 112 && sRows > 1) sRows = 1; if (bot - y - sH(sRows) < 104) sRows = 0;
     const hh = Math.max(96, Math.min(small.length ? 154 : 196, bot - y - sH(sRows))), spare = Math.max(0, bot - y - hh - sH(sRows)), tw = (CW - gap * (hero.length - 1)) / hero.length, nf = Math.max(40, Math.min(small.length ? 82 : 112, hh - 72));
     y += Math.min(34, spare * .4); hero.forEach((f, i) => { const tx = X0 + i * (tw + gap); x.fillStyle = K.TILE; x.fillRect(tx, y, tw, hh); x.fillStyle = K.OR; x.fillRect(tx, y, tw, 4);
-      K.cap(SHARE_LONG[String(f.l).toUpperCase()] || f.l, tx + 16, y + 27, 12, K.MUTE, 'left', tw - 32);
+      K.cap(SHARE_LONG[String(f.l).toUpperCase()] || f.l, tx + 16, y + 29, 14.5, K.INK, 'left', tw - 32);
       const v = String(f.v), s = K.fitFont(v, nf, 28, tw - 32); x.fillStyle = K.AMB; x.fillText(v, tx + 14, y + 36 + nf * .76 + (nf - s) * -.2);
       const by = y + hh - 38; if (f.q != null) { K.bar(tx + 16, by, tw - 32, f.q, K.AMB); bars = true; }
       if (f.n && String(f.n).toLowerCase() !== String(SHARE_LONG[String(f.l).toUpperCase()] || f.l).toLowerCase()) K.txt(K.fit((x.font = K.tf(15), String(f.n)), tw - 32), tx + 16, y + hh - 13, K.tf(15), K.SOFT); });
     y += hh + 20 + Math.min(16, spare * .2); const rg = 74 + (sRows > 1 ? Math.min(14, spare * .25) : 0);
     const S = small.slice(0, sRows * 4), per = 4, sw = (CW - 22 * (per - 1)) / per;
     S.forEach((f, i) => { const sx = X0 + (i % per) * (sw + 22), sy = y + Math.floor(i / per) * rg; x.font = K.cf(34); const v = String(f.v), vf = K.fitFont(v, 34, 20, sw * .62), vw = x.measureText(v).width; x.fillStyle = K.INK; x.textAlign = 'right'; x.fillText(v, sx + sw, sy + 28); x.textAlign = 'left';
-      { const lab = String(f.l).toUpperCase(), room = sw - vw - 10, wd = z => { x.font = K.xf(z); return [...lab].reduce((a, ch) => a + x.measureText(ch).width + z * .15, 0); }; K.cap(f.l, sx, sy + 27, [11.5, 10.5, 9.5, 8.5].find(z => wd(z) <= room) || 8.5, K.MUTE, 'left', room); }
+      { const lab = String(f.l).toUpperCase(), room = sw - vw - 10, wd = z => { x.font = K.xf(z); return [...lab].reduce((a, ch) => a + x.measureText(ch).width + z * .15, 0); }; K.cap(f.l, sx, sy + 27, [16, 14.5, 13, 11.5, 10, 9].find(z => wd(z) <= room) || 9, K.INK, 'left', room); }
       if (f.q != null) { K.bar(sx, sy + 36, sw, f.q); bars = true; }
       if (f.n) K.txt(K.fit((x.font = K.tf(12.5), String(f.n)), sw), sx, sy + 57, K.tf(12.5), K.MUTE); });
   }
