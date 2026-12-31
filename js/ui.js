@@ -597,11 +597,11 @@ function shareSubject(K, o) {
       K.cap(SHARE_LONG[String(f.l).toUpperCase()] || f.l, tx + 16, y + 27, 12, K.MUTE, 'left', tw - 32);
       const v = String(f.v), s = K.fitFont(v, nf, 28, tw - 32); x.fillStyle = K.AMB; x.fillText(v, tx + 14, y + 36 + nf * .76 + (nf - s) * -.2);
       const by = y + hh - 38; if (f.q != null) { K.bar(tx + 16, by, tw - 32, f.q, K.AMB); bars = true; }
-      if (f.n) K.txt(K.fit((x.font = K.tf(15), String(f.n)), tw - 32), tx + 16, y + hh - 13, K.tf(15), K.SOFT); });
+      if (f.n && String(f.n).toLowerCase() !== String(SHARE_LONG[String(f.l).toUpperCase()] || f.l).toLowerCase()) K.txt(K.fit((x.font = K.tf(15), String(f.n)), tw - 32), tx + 16, y + hh - 13, K.tf(15), K.SOFT); });
     y += hh + 20 + Math.min(16, spare * .2); const rg = 74 + (sRows > 1 ? Math.min(14, spare * .25) : 0);
     const S = small.slice(0, sRows * 4), per = 4, sw = (CW - 22 * (per - 1)) / per;
     S.forEach((f, i) => { const sx = X0 + (i % per) * (sw + 22), sy = y + Math.floor(i / per) * rg; x.font = K.cf(34); const v = String(f.v), vf = K.fitFont(v, 34, 20, sw * .62), vw = x.measureText(v).width; x.fillStyle = K.INK; x.textAlign = 'right'; x.fillText(v, sx + sw, sy + 28); x.textAlign = 'left';
-      K.cap(f.l, sx, sy + 27, 11.5, K.MUTE, 'left', sw - vw - 10);
+      { const lab = String(f.l).toUpperCase(), room = sw - vw - 10, wd = z => { x.font = K.xf(z); return [...lab].reduce((a, ch) => a + x.measureText(ch).width + z * .15, 0); }; K.cap(f.l, sx, sy + 27, [11.5, 10.5, 9.5, 8.5].find(z => wd(z) <= room) || 8.5, K.MUTE, 'left', room); }
       if (f.q != null) { K.bar(sx, sy + 36, sw, f.q); bars = true; }
       if (f.n) K.txt(K.fit((x.font = K.tf(12.5), String(f.n)), sw), sx, sy + 57, K.tf(12.5), K.MUTE); });
   }
@@ -686,7 +686,7 @@ async function answerImage(a) {
   // a plain look-up of a current player's season gets the full season card, steals and blocks included
   if (p && !a.rich && !stint && String(a.title) === p.name && a.kicker === `${szn(D.season)} season` && figs.some(f => f.l === 'PTS')) { const r = cardFigs({ title: p.name, playerId: p.id, kicker: a.kicker }); if (r.rich) { a = { ...a, rich: 1 }; figs = r.figs; } }
   if (a.rich && p) { // his season card: every number from the season table the ranks come from, so the lines agree with each other
-    const mn = figs.find(f => f.l === 'MIN'); figs = figs.filter(f => f.l !== 'MIN'); head = ''; kicker = `${szn(D.season)}, ${plural(p.gp, 'game')}${mn ? `, ${mn.v} minutes` : ''}`; }
+    const mn = figs.find(f => f.l === 'MIN'); figs = figs.filter(f => f.l !== 'MIN'); { const ORD = ['PTS', 'REB', 'AST', 'FG%', '3P%', 'FT%', 'TS%', '3PM', 'STL', 'BLK', '+/-'], at = f => { const i = ORD.indexOf(f.l); return i < 0 ? 99 : i; }; figs = figs.slice().sort((u, v) => at(u) - at(v)).map(f => f.q == null && D.S && Object.values(D.S).some(z => z.n === f.n) ? { ...f, n: 'Not ranked' } : f); } head = ''; kicker = `${szn(D.season)}, ${plural(p.gp, 'game')}${mn ? `, ${mn.v} minutes` : ''}`; }
   const POS = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' }, ht = p && p.ht ? String(p.ht).replace('-', "'") + '"' : '';
   let panel = null; if (p && t) { const img = await K.shot(p.id), pos = POS[pos5(p)] || '', num = !stint && p.num != null && p.num !== '' ? String(p.num) : '';
     panel = { c1: t.c1, c2: t.c2, img, big: num || t.ab, l1: [num ? 'No. ' + num : '', pos].filter(Boolean).join(', ') || `${t.city} ${t.name}`, l2: [ht, !stint && p.age ? 'age ' + p.age : ''].filter(Boolean).join(', ') }; }
