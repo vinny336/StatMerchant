@@ -560,7 +560,7 @@ function shareKit() {
   // top line: mark and name on the left, what the card covers on the right
   K.head = (kicker, right = W - 40) => {
     K.logo(38, 24, 40); x.font = K.cf(30); x.textAlign = 'left'; x.fillStyle = K.INK; x.fillText('STAT', 86, 56); const w = x.measureText('STAT').width; x.fillStyle = K.OR; x.fillText('MERCHANT', 86 + w, 56);
-    const lw = 86 + w + x.measureText('MERCHANT').width; if (kicker) K.cap(kicker, right, 51, 12.5, K.MUTE, 'right', right - lw - 36);
+    const lw = 86 + w + x.measureText('MERCHANT').width; if (kicker) { const room = right - lw - 36, wd = (t, z) => { x.font = K.xf(z); return [...String(t).toUpperCase()].reduce((n, ch) => n + x.measureText(ch).width + z * .15, 0); }; let k = String(kicker), z = 12.5; if (wd(k, z) > room) k = k.replace(/,? regular season\b/i, ''); if (wd(k, 10) > room) k = k.replace(/, \d+ games? .+ missed$/i, ''); while (z > 10 && wd(k, z) > room) z -= .5; K.cap(k, right, 51, z, K.MUTE, 'right', room); }
   };
   K.foot = (left, right = W - 40) => { const w = K.cap('statmerchant.net', right, H - 27, 12.5, K.INK, 'right'); if (left) K.cap(left, 40, H - 27, 12.5, K.MUTE, 'left', right - w - 80); };
   K.bar = (px, py, w, q, col = K.OR, h = 6) => { x.fillStyle = K.TRK; x.fillRect(px, py, w, h); if (q != null) { x.fillStyle = col; x.fillRect(px, py, Math.max(4, w * Math.min(100, Math.max(0, q)) / 100), h); } };
