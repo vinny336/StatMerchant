@@ -555,12 +555,17 @@ function shareKit() {
   K.face = (img, cx, cy, r, bgc) => { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.closePath(); x.fillStyle = bgc || K.TRK; x.fill(); x.clip(); const s = 2 * r / img.naturalHeight * 1.12, w = img.naturalWidth * s, h = img.naturalHeight * s; x.drawImage(img, cx - w / 2, cy - r + 1, w, h); x.restore(); x.save(); x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); x.restore(); };
   // a piece of hardwood with a painted key in the team's colour, the big number or letters on it, and the player in front
   K.court = (PX, PY, PW, PH, o) => {
-    const d = K.duo(o.c1, o.c2), s = PW / 390, mid = PX + PW / 2, kw = 200 * s, kh = (o.img ? 250 : 330) * s * (o.kh || 1), FH = o.l1 ? (o.l2 ? 84 : 62) : 0, floor = PY + PH - FH;
+    // real half-court proportions, baseline at the top: lane 16 ft wide and 19 ft deep, free-throw circle 6 ft, three-point arc 23.75 ft from the hoop
+    const d = K.duo(o.c1, o.c2), s = PW / 390, ft = 11.5 * s * (o.img ? 1 : 1.3), mid = PX + PW / 2, kw = 16 * ft, kh = 19 * ft, FH = o.l1 ? (o.l2 ? 84 : 62) : 0, floor = PY + PH - FH;
     x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip(); K.wood(PX, PY, PW, PH);
-    x.fillStyle = d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(3, 5 * s); x.lineJoin = 'miter';
+    x.fillStyle = d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(2.5, 5 * s); x.lineJoin = 'miter';
     x.beginPath(); x.moveTo(mid - kw / 2, PY); x.lineTo(mid - kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY); x.stroke();
-    x.beginPath(); x.arc(mid, PY + kh, 80 * s, 0, Math.PI); x.stroke(); x.beginPath(); x.arc(mid, PY - 138.6 * s, 330 * s, .9006, Math.PI - .9006); x.stroke();
-    const big = String(o.big ?? ''); if (big) { const fs = K.fitFont(big, 300 * s * (o.img ? 1 : 1.12), 60 * s, PW - (big.length > 2 ? 120 : 44) * s), by = PY + kh - 4 * s - (o.img ? 0 : (kh - fs * .72) / 2 - 8 * s); x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = Math.max(5, 10 * s); x.strokeStyle = d.stroke; x.strokeText(big, mid, by); x.fillStyle = d.num; x.fillText(big, mid, by); x.textAlign = 'left'; }
+    x.beginPath(); x.arc(mid, PY + kh, 6 * ft, 0, Math.PI); x.stroke();
+    { const R = 23.75 * ft, hy = PY + 5.25 * ft, cx = 22 * ft, a = Math.acos(Math.min(1, cx / R)); x.beginPath(); x.moveTo(mid + cx, PY); x.lineTo(mid + cx, hy + R * Math.sin(a)); x.arc(mid, hy, R, a, Math.PI - a); x.lineTo(mid - cx, PY); x.stroke(); }
+    // the number or letters painted inside the lane
+    const big = String(o.big ?? ''); if (big) { const ink = K.on(d.key), edge = [o.c2, o.c1, '#17120e'].find(h => h && Math.abs(K.lum(h) - K.lum(ink)) > .4 && Math.abs(K.lum(h) - K.lum(d.key)) > .08) || null;
+      const fs = Math.min(K.fitFont(big, 400 * s, 30 * s, kw - 30 * s), (kh - 44 * s) / .72); x.font = K.cf(fs); const by = PY + (kh + fs * .72) / 2 + 2 * s; x.textAlign = 'center'; x.lineJoin = 'round';
+      if (edge) { x.lineWidth = Math.max(3, fs * .05); x.strokeStyle = edge; x.strokeText(big, mid, by); } x.fillStyle = ink; x.fillText(big, mid, by); x.textAlign = 'left'; }
     if (o.img) { const hh = Math.min(PH - FH - 60 * s, 352 * s), ww = o.img.naturalWidth / o.img.naturalHeight * hh; x.save(); x.shadowColor = 'rgba(40,18,0,.5)'; x.shadowBlur = 26 * s; x.shadowOffsetY = 6 * s; x.drawImage(o.img, mid - ww / 2, floor - hh, ww, hh); x.restore(); }
     if (FH) { x.fillStyle = d.band; x.fillRect(PX, floor, PW, FH); const ink = K.on(d.band); K.fitFont(String(o.l1).toUpperCase(), 30, 18, PW - 36); x.fillStyle = ink; x.textAlign = 'center'; x.fillText(String(o.l1).toUpperCase(), mid, floor + (o.l2 ? 41 : 42)); if (o.l2) { x.font = K.tf(16); x.globalAlpha = .86; x.fillText(K.fit(o.l2, PW - 36), mid, floor + 64); x.globalAlpha = 1; } x.textAlign = 'left'; }
     x.restore();
@@ -678,6 +683,8 @@ async function answerImage(a) {
   if (p) { title = p.name; const T0 = String(a.title); sub = T0.startsWith(p.name) ? T0.slice(p.name.length).replace(/^\s*[:,]?\s*/, '') : (T0.includes(':') ? T0.split(':').slice(1).join(':').trim() : ''); }
   else if (String(a.title).includes(':')) { title = nm; sub = String(a.title).split(':').slice(1).join(':').trim(); }
   if (stint) { head = figs.length ? String(head).split('. ')[0] : head; figs = figs.map(f => f.l === 'Games' && f.n?.endsWith(' in games he played') ? { ...f, n: f.n.split(' ')[0] + ' W-L' } : f.l === 'Titles' && f.n ? { ...f, n: f.n.replace(/\b(?:19|20)(\d\d)\b/g, '’$1') } : f); }
+  // a plain look-up of a current player's season gets the full season card, steals and blocks included
+  if (p && !a.rich && !stint && String(a.title) === p.name && a.kicker === `${szn(D.season)} season` && figs.some(f => f.l === 'PTS')) { const r = cardFigs({ title: p.name, playerId: p.id, kicker: a.kicker }); if (r.rich) { a = { ...a, rich: 1 }; figs = r.figs; } }
   if (a.rich && p) { // his season card: every number from the season table the ranks come from, so the lines agree with each other
     const mn = figs.find(f => f.l === 'MIN'); figs = figs.filter(f => f.l !== 'MIN'); head = ''; kicker = `${szn(D.season)}, ${plural(p.gp, 'game')}${mn ? `, ${mn.v} minutes` : ''}`; }
   const POS = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' }, ht = p && p.ht ? String(p.ht).replace('-', "'") + '"' : '';
