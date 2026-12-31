@@ -28,6 +28,7 @@ jobs:
       - run: python refresh/build_matchups.py raw data || echo "matchups step failed, keeping the last mucur.json"
       - run: python refresh/build_extra.py raw data || echo "draft, team seasons and win shares step failed, keeping the last files"
       - run: python refresh/build_onfloor.py raw data || echo "on-floor split step failed, keeping the last onfloor.json"
+      - run: python refresh/build_wpa.py raw data || echo "win probability step failed, keeping the last wpa.json"
       - run: python refresh/build_pages.py .
       - run: |
           git config user.name "stats-refresh"
