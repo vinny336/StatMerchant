@@ -59,7 +59,7 @@ function refreshTeamLogos() {
   }
 }
 systemDark.addEventListener('change', refreshTeamLogos);
-const teamLogo = (t, size, surface) => t?.id ? `<img class="team-logo"${surface ? ' data-fixed' : ''} loading="lazy" width="${size}" height="${size}" alt="" src="https://cdn.nba.com/logos/nba/${t.id}/global/${surface ? (inkOn(surface) === '#fff' ? 'D' : 'L') : logoVariant()}/logo.svg" onload="this.classList.add('ready')" onerror="this.remove()">` : '';
+const teamLogo = (t, size, surface) => t?.id ? `<img class="team-logo"${surface ? ' data-fixed' : ''} loading="lazy" width="${size}" height="${size}" alt="" src="https://cdn.nba.com/logos/nba/${t.id}/global/${surface ? (inkOn(surface) === '#fff' ? 'D' : 'L') : logoVariant()}/logo.svg?v=2026-27" onload="this.classList.add('ready')" onerror="this.remove()">` : '';
 const teamBadge = (t, ab = t.ab) => `<span class="tb" style="background:${t?.c1 || '#888'};color:${inkOn(t?.c1 || '#888')}">${esc(ab)}${teamLogo(t, 24)}</span>`;
 
 const JERSEY = 'M19 3c2 7 20 7 22 0l11 4c-2 8-2 15 3 20v33H4V27c5-5 5-12 3-20z';
@@ -470,10 +470,10 @@ function sharePortrait(id) {
   return shareImage(`https://a.espncdn.com/i/headshots/${league}/players/full/${athlete}.png`);
 }
 
-// These team codes differ between the NBA and ESPN.
-function shareTeamLogo(t, dark) {
-  const code = ({ GSW: 'GS', NOP: 'NO', NYK: 'NY', SAS: 'SA', UTA: 'UTAH', WAS: 'WSH' })[t.ab] || t.ab;
-  return shareImage(`https://a.espncdn.com/i/teamlogos/nba/500${dark ? '-dark' : ''}/${code.toLowerCase()}.png`);
+// Canvas exports need same-origin artwork. These are NBA global logo.svg
+// variants for the 2026-27 season, selected for the court background.
+function shareTeamLogo(t) {
+  return shareImage(`/assets/team-logos/${t.ab}.svg`);
 }
 
 function shareImage(url) {
@@ -573,8 +573,8 @@ function shareKit() {
     // real half-court proportions, baseline at the top: lane 16 ft wide and 19 ft deep, free-throw circle 6 ft, three-point arc 23.75 ft from the hoop
     const d = K.duo(o.c1, o.c2), s = PW / 390, ft = 11.5 * s * (o.img ? 1 : 1.3), mid = PX + PW / 2, kw = 16 * ft, kh = 19 * ft, FH = o.l1 ? (o.l2 ? 84 : 62) : 0, floor = PY + PH - FH;
     x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip(); K.wood(PX, PY, PW, PH);
-    // Red-on-red marks need the team's darker secondary color for contrast.
-    x.fillStyle = o.logo && ['HOU', 'MIA'].includes(o.ab) ? o.c2 : d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(2.5, 5 * s); x.lineJoin = 'miter';
+    // Low-contrast marks need the team's darker secondary color for contrast.
+    x.fillStyle = o.logo && ['HOU', 'MIA', 'MEM'].includes(o.ab) ? o.c2 : d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(2.5, 5 * s); x.lineJoin = 'miter';
     x.beginPath(); x.moveTo(mid - kw / 2, PY); x.lineTo(mid - kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY); x.stroke();
     x.beginPath(); x.arc(mid, PY + kh, 6 * ft, 0, Math.PI); x.stroke();
     { const R = 23.75 * ft, hy = PY + 5.25 * ft, cx = 22 * ft, a = Math.acos(Math.min(1, cx / R)); x.beginPath(); x.moveTo(mid + cx, PY); x.lineTo(mid + cx, hy + R * Math.sin(a)); x.arc(mid, hy, R, a, Math.PI - a); x.lineTo(mid - cx, PY); x.stroke(); }
@@ -596,7 +596,7 @@ function shareKit() {
     x.restore();
   };
   // Anonymous CORS loads fail closed, so a blocked logo leaves the abbreviation.
-  K.mark = t => t ? shareTeamLogo(t, K.lum(t.c1) < .55) : null;
+  K.mark = t => t ? shareTeamLogo(t) : null;
   K.done = () => new Promise(r => c.toBlob(r, 'image/png'));
   return K;
 }
