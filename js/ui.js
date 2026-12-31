@@ -467,6 +467,16 @@ function sharePortrait(id) {
   const athlete = sharePhotoIds[id];
   if (!athlete) return null;
   const league = id === 1642578 || id === 1643572 ? 'mens-college-basketball' : 'nba';
+  return shareImage(`https://a.espncdn.com/i/headshots/${league}/players/full/${athlete}.png`);
+}
+
+// These team codes differ between the NBA and ESPN.
+function shareTeamLogo(t, dark) {
+  const code = ({ GSW: 'GS', NOP: 'NO', NYK: 'NY', SAS: 'SA', UTA: 'UTAH', WAS: 'WSH' })[t.ab] || t.ab;
+  return shareImage(`https://a.espncdn.com/i/teamlogos/nba/500${dark ? '-dark' : ''}/${code.toLowerCase()}.png`);
+}
+
+function shareImage(url) {
   return new Promise(resolve => {
     const img = new Image();
     const finish = value => {
@@ -478,7 +488,7 @@ function sharePortrait(id) {
     img.crossOrigin = 'anonymous';
     img.onload = () => finish(img.naturalWidth > 1 && img.naturalHeight > 1 ? img : null);
     img.onerror = () => finish(null);
-    img.src = `https://a.espncdn.com/i/headshots/${league}/players/full/${athlete}.png`;
+    img.src = url;
   });
 }
 
@@ -519,7 +529,12 @@ function shareKit() {
   K.cf = s => `900 ${s}px ${CF}`; K.tf = (s, w = 500) => `${w} ${s}px ${TF}`; K.xf = s => `600 ${s}px ${XF}`;
   K.lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return .3; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
   K.on = h => K.lum(h) > .6 ? '#17120e' : '#ffffff';
-  K.tint = (c1, c2) => K.lum(c1) > .3 ? c1 : (c2 && K.lum(c2) > .3 ? c2 : K.MUTE);   // a team colour that can be read on black
+  K.tint = (c1, c2) => {
+    const color = [c1, c2].find(c => c && K.lum(c) > .3) || K.MUTE;
+    if (K.lum(color) >= .55 || !/^#[0-9a-f]{6}$/i.test(color)) return color;
+    const lift = (.55 - K.lum(color)) / (1 - K.lum(color));
+    return color.replace(/[0-9a-f]{2}/gi, hex => Math.round(parseInt(hex, 16) * (1 - lift) + 255 * lift).toString(16).padStart(2, '0'));
+  };
   K.fit = (s, w) => { s = String(s); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trimEnd() + '…'; };
   K.wrap = (s, w, n) => { const L = []; let l = ''; for (const wd of String(s).split(' ')) { const u = l ? l + ' ' + wd : wd; if (x.measureText(u).width > w && l) { L.push(l); l = wd; } else l = u; } L.push(l); if (L.length > n) { L.length = n; L[n - 1] = K.fit(L[n - 1] + ' …', w); } return L.filter(Boolean); };
   K.txt = (s, px, py, font, col, align = 'left') => { x.font = font; x.fillStyle = col; x.textAlign = align; x.fillText(String(s), px, py); x.textAlign = 'left'; };
@@ -558,12 +573,21 @@ function shareKit() {
     // real half-court proportions, baseline at the top: lane 16 ft wide and 19 ft deep, free-throw circle 6 ft, three-point arc 23.75 ft from the hoop
     const d = K.duo(o.c1, o.c2), s = PW / 390, ft = 11.5 * s * (o.img ? 1 : 1.3), mid = PX + PW / 2, kw = 16 * ft, kh = 19 * ft, FH = o.l1 ? (o.l2 ? 84 : 62) : 0, floor = PY + PH - FH;
     x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip(); K.wood(PX, PY, PW, PH);
-    x.fillStyle = d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(2.5, 5 * s); x.lineJoin = 'miter';
+    // Red-on-red marks need the team's darker secondary color for contrast.
+    x.fillStyle = o.logo && ['HOU', 'MIA'].includes(o.ab) ? o.c2 : d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(2.5, 5 * s); x.lineJoin = 'miter';
     x.beginPath(); x.moveTo(mid - kw / 2, PY); x.lineTo(mid - kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY); x.stroke();
     x.beginPath(); x.arc(mid, PY + kh, 6 * ft, 0, Math.PI); x.stroke();
     { const R = 23.75 * ft, hy = PY + 5.25 * ft, cx = 22 * ft, a = Math.acos(Math.min(1, cx / R)); x.beginPath(); x.moveTo(mid + cx, PY); x.lineTo(mid + cx, hy + R * Math.sin(a)); x.arc(mid, hy, R, a, Math.PI - a); x.lineTo(mid - cx, PY); x.stroke(); }
     // the number or letters painted inside the lane
-    if (o.logo) { const z = Math.min(kw - 30 * s, kh - 34 * s), lw = o.logo.naturalWidth || 1, lh = o.logo.naturalHeight || 1, f = z / Math.max(lw, lh); x.drawImage(o.logo, mid - lw * f / 2, PY + (kh - lh * f) / 2, lw * f, lh * f); }
+    if (o.logo) {
+      const size = Math.min(kw - 24 * s, kh - 34 * s);
+      const scale = size / Math.max(o.logo.naturalWidth, o.logo.naturalHeight);
+      const w = o.logo.naturalWidth * scale, h = o.logo.naturalHeight * scale;
+      x.save();
+      x.shadowColor = 'rgba(0,0,0,.32)'; x.shadowBlur = 9 * s; x.shadowOffsetY = 3 * s;
+      x.drawImage(o.logo, mid - w / 2, PY + (kh - h) / 2 - (o.img ? 10 * s : 0), w, h);
+      x.restore();
+    }
     const big = o.logo ? '' : String(o.big ?? ''); if (big) { const ink = K.on(d.key), edge = [o.c2, o.c1, '#17120e'].find(h => h && Math.abs(K.lum(h) - K.lum(ink)) > .4 && Math.abs(K.lum(h) - K.lum(d.key)) > .08) || null;
       const fs = Math.min(K.fitFont(big, 400 * s, 30 * s, kw - 30 * s), (kh - 44 * s) / .72); x.font = K.cf(fs); const by = PY + (kh + fs * .72) / 2 + 2 * s; x.textAlign = 'center'; x.lineJoin = 'round';
       if (edge) { x.lineWidth = Math.max(3, fs * .05); x.strokeStyle = edge; x.strokeText(big, mid, by); } x.fillStyle = ink; x.fillText(big, mid, by); x.textAlign = 'left'; }
@@ -571,8 +595,8 @@ function shareKit() {
     if (FH) { x.fillStyle = d.band; x.fillRect(PX, floor, PW, FH); const ink = K.on(d.band); K.fitFont(String(o.l1).toUpperCase(), 30, 18, PW - 36); x.fillStyle = ink; x.textAlign = 'center'; x.fillText(String(o.l1).toUpperCase(), mid, floor + (o.l2 ? 41 : 42)); if (o.l2) { x.font = K.tf(16); x.globalAlpha = .86; x.fillText(K.fit(o.l2, PW - 36), mid, floor + 64); x.globalAlpha = 1; } x.textAlign = 'left'; }
     x.restore();
   };
-  // the team's mark for the lane: only if the site's own image layer offers one that may be drawn into a saved picture (it is checked on a scratch canvas first)
-  K.mark = async t => { try { if (typeof shareTeamLogo !== 'function' || !t) return null; const im = await shareTeamLogo(t); if (!im) return null; const sc = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }), sx = sc.getContext('2d'); sx.drawImage(im, 0, 0, 8, 8); sx.getImageData(0, 0, 1, 1); return im; } catch (e) { return null; } };
+  // Anonymous CORS loads fail closed, so a blocked logo leaves the abbreviation.
+  K.mark = t => t ? shareTeamLogo(t, K.lum(t.c1) < .55) : null;
   K.done = () => new Promise(r => c.toBlob(r, 'image/png'));
   return K;
 }
@@ -660,7 +684,7 @@ async function cardAlt(a) {
   /* ----- numbers about a team or a subject that is not one current player */
   const subj = D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name || nm0 === `${t.city} ${t.name}` || nm0 === t.name) || (p0 ? D.T[p0.team] : null);
   if (F.length) { const rest = String(a.title).includes(':') ? String(a.title).split(':').slice(1).join(':').trim() : '';
-    shareSubject(K, { kicker: a.kicker, title: rest ? nm0 : a.title, sub: rest, head: a.headline, figs: F, panel: subj ? { c1: subj.c1, c2: subj.c2, big: subj.ab, l1: `${subj.city} ${subj.name}` } : null }); return K.done(); }
+    shareSubject(K, { kicker: a.kicker, title: rest ? nm0 : a.title, sub: rest, head: a.headline, figs: F, panel: subj ? { c1: subj.c1, c2: subj.c2, ab: subj.ab, logo: await K.mark(subj), big: subj.ab, l1: `${subj.city} ${subj.name}` } : null }); return K.done(); }
   /* ----- a ranked or plain table */
   K.bg(); K.head(a.kicker); let y = 74; { const T = String(a.title).toUpperCase(); let fs = K.fitFont(T, 68, 46, W - 80), tl = [T]; if (x.measureText(T).width > W - 80) { fs = 50; x.font = K.cf(fs); tl = K.wrap(T, W - 80, 2); } x.fillStyle = K.INK; for (const l of tl) { y += fs * .9; x.fillText(l, 38, y); } }
   { x.font = K.tf(22); const hl = K.wrap(a.headline || '', W - 80, tb.rows.length > 5 ? 1 : 2); y += 6; for (const l of hl) { y += 30; K.txt(l, 40, y, K.tf(22), K.SOFT); } }
@@ -685,15 +709,15 @@ async function answerImage(a) {
   let figs = a.figs || [], head = a.headline || '', kicker = a.kicker || '', title = a.title, sub = '';
   if (p) { title = p.name; const T0 = String(a.title); sub = T0.startsWith(p.name) ? T0.slice(p.name.length).replace(/^\s*[:,]?\s*/, '') : (T0.includes(':') ? T0.split(':').slice(1).join(':').trim() : ''); }
   else if (String(a.title).includes(':')) { title = nm; sub = String(a.title).split(':').slice(1).join(':').trim(); }
-  if (stint) { head = figs.length ? String(head).split('. ')[0] : head; figs = figs.map(f => f.l === 'Games' && f.n?.endsWith(' in games he played') ? { ...f, n: f.n.split(' ')[0] + ' W-L' } : f.l === 'Titles' && f.n ? { ...f, n: f.n.replace(/\b(?:19|20)(\d\d)\b/g, '’$1') } : f); }
+  if (stint) { kicker = kicker.replace(/, (\d+) (seasons?), regular season$/i, ', $1 reg. $2'); head = figs.length ? String(head).split('. ')[0] : head; figs = figs.map(f => f.l === 'Games' && f.n?.endsWith(' in games he played') ? { ...f, n: f.n.split(' ')[0] + ' W-L' } : f.l === 'Titles' && f.n ? { ...f, n: f.n.replace(/\b(?:19|20)(\d\d)\b/g, '’$1') } : f); }
   // a plain look-up of a current player's season gets the full season card, steals and blocks included
   if (p && !a.rich && !stint && String(a.title) === p.name && a.kicker === `${szn(D.season)} season` && figs.some(f => f.l === 'PTS')) { const r = cardFigs({ title: p.name, playerId: p.id, kicker: a.kicker }); if (r.rich) { a = { ...a, rich: 1 }; figs = r.figs; } }
   if (a.rich && p) { // his season card: every number from the season table the ranks come from, so the lines agree with each other
     const mn = figs.find(f => f.l === 'MIN'); figs = figs.filter(f => f.l !== 'MIN'); { const ORD = ['PTS', 'REB', 'AST', 'FG%', '3P%', 'FT%', 'TS%', '3PM', 'STL', 'BLK', '+/-'], at = f => { const i = ORD.indexOf(f.l); return i < 0 ? 99 : i; }; figs = figs.slice().sort((u, v) => at(u) - at(v)).map(f => f.q == null && D.S && Object.values(D.S).some(z => z.n === f.n) ? { ...f, n: 'Not ranked' } : f); } head = ''; kicker = `${szn(D.season)}, ${plural(p.gp, 'game')}${mn ? `, ${mn.v} minutes` : ''}`; }
   const POS = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' }, ht = p && p.ht ? String(p.ht).replace('-', "'") + '"' : '';
-  let panel = null; if (p && t) { const img = await K.shot(p.id), pos = POS[pos5(p)] || '', num = !stint && p.num != null && p.num !== '' ? String(p.num) : '';
-    panel = { c1: t.c1, c2: t.c2, img, tall: 1, logo: await K.mark(t), big: t.ab, l1: [num ? 'No. ' + num : '', pos].filter(Boolean).join(', ') || `${t.city} ${t.name}`, l2: [ht, !stint && p.age ? 'age ' + p.age : ''].filter(Boolean).join(', ') }; }
-  else if (t) panel = { c1: t.c1, c2: t.c2, big: t.ab, l1: `${t.city} ${t.name}` };
+  let panel = null; if (p && t) { const [img, logo] = await Promise.all([K.shot(p.id), K.mark(t)]), pos = POS[pos5(p)] || '', num = !stint && p.num != null && p.num !== '' ? String(p.num) : '';
+    panel = { c1: t.c1, c2: t.c2, ab: t.ab, img, tall: 1, logo, big: t.ab, l1: [num ? 'No. ' + num : '', pos].filter(Boolean).join(', ') || `${t.city} ${t.name}`, l2: [ht, !stint && p.age ? 'age ' + p.age : ''].filter(Boolean).join(', ') }; }
+  else if (t) panel = { c1: t.c1, c2: t.c2, ab: t.ab, logo: await K.mark(t), big: t.ab, l1: `${t.city} ${t.name}` };
   shareSubject(K, { kicker, over: p && t ? `${t.city} ${t.name}` : '', tint: t ? K.tint(t.c1, t.c2) : null, title, sub, head, figs, panel });
   return K.done();
 }
