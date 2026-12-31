@@ -1337,6 +1337,65 @@ async function v4Answer(q, res) {
   const thRow = (t, y) => D.th.all.find(r => r.season === y && t.abs.has(r.ab)) || D.th.all.find(r => r.season === y && [...t.abs].some(ab => (V4FR[ab] || ab) === r.fr));
   const frOf = t => t.fr || V4FR[[...t.abs][0]] || [...t.abs][0];
 
+  /* ---------- kinds of shot (layups, dunks, floaters, hooks, pull-ups, step backs...), from the label on every shot, 2024-25 on */
+  { const KINDS = [
+      ['driving', / driving /, t => /^driving/i.test(t), 'driving', null],
+      ['cutting', / cutting /, t => /^cutting/i.test(t), 'cutting', null],
+      ['reverse', / reverse /, t => /reverse/i.test(t), 'reverse', null],
+      ['fingerroll', / finger ?rolls? /, t => /finger roll/i.test(t), 'finger-roll', 'finger rolls'],
+      ['alleyoop', / (alley ?oops?|lobs?) /, t => /alley oop/i.test(t), 'alley-oop', 'alley-oops'],
+      ['putback', / (put ?backs?|tip ?ins?|tip (shots?|dunks?|layups?)) /, t => /putback|^tip /i.test(t), 'putback', 'putbacks and tips'],
+      ['pullup', / (pull ?ups?) /, t => /pull-?up/i.test(t), 'pull-up', 'pull-up jumpers'],
+      ['stepback', / (step ?backs?) /, t => /step back/i.test(t), 'step-back', 'step-back jumpers'],
+      ['fadeaway', / (fadeaways?|fade aways?|fades?) /, t => /fadeaway/i.test(t), 'fadeaway', 'fadeaways'],
+      ['turnaround', / (turnarounds?|turn arounds?) /, t => /turnaround/i.test(t), 'turnaround', 'turnaround shots'],
+      ['bank', / (bank shots?|bankers?|off the glass|banked) /, t => /bank/i.test(t), 'bank', 'bank shots'],
+      ['layup', / (layups?|lay ups?) /, t => /layup/i.test(t), null, 'layups'],
+      ['dunk', / (dunks?|slams?|slam dunks?) /, t => /dunk/i.test(t), null, 'dunks'],
+      ['floater', / (floaters?|floating|tear ?drops?) /, t => /float/i.test(t), null, 'floaters'],
+      ['hook', / (hook shots?|hooks?|sky ?hooks?) /, t => /hook/i.test(t), null, 'hook shots'],
+      ['jumper', / (jump shots?|jumpers?|jumpshots?) /, t => !/layup|dunk|hook/i.test(t), null, 'jump shots']];
+    const K = KINDS.filter(k => has(k[1])), three = has(/ (threes?|3s|3 ?pointers?|three ?pointers?|3pt|3p|3pm|3pa|from (three|3|deep)) /), P = K.length ? PP() : null, id = P && P.players.length === 1 ? P.players[0] : null;
+    const pctAsk = has(/ (percentage|percent|pct|fg|fgp|accuracy|efficien\w+|shoot\w*|rate|makes?|made|how (good|well|often)|best|worst|lowest|highest) /), onlyDunk = K.length === 1 && K[0][0] === 'dunk';
+    if (K.length && P.players.length <= 1 && !P.conds?.length && !P.opp?.length && Object.keys(P.f || {}).every(k => k === 'type') && !(onlyDunk && !id && !pctAsk) && !(!id && !three && K.length === 1 && K[0][0] === 'pullup' && !has(/ (percentage|percent|pct|fg|fgp|made|makes|attempts?|attempted) /)) && !(K.every(k => !k[4]) && !three)
+      && !has(/ (allowed|allow|defen\w+|guard\w*|contest\w*|against|opponents?|vs|versus|contest|per game|a game|last \d+|in a game|game high|career high|clutch|quarters?|halves|half|at home|on the road|wins|losses|since|before|after|when|with|without|record|ever|history) /)) {
+      let W = null; try { W = await load('shottypes.json', x => x); } catch (e) { }
+      if (W && W.seasons) { const po = P.f?.type === 'P' || has(/ (playoffs?|postseason) /), FIRST = Math.min(...Object.keys(W.seasons).map(k => parseInt(k))), car = has(/ (career|all time|all seasons|every season) /), y = P.season || cur, tag = po ? 'P' : '';
+        const nk = K.filter(k => k[4] && !k[3]).at(-1) || K.filter(k => k[4]).at(-1), noun = nk?.[4], adjs = K.filter(k => k[3] && (three || k !== nk)).map(k => k[3]), base = three ? 'threes' : noun || 'shots', label = [...adjs, base].join(' '), Lab = label[0].toUpperCase() + label.slice(1);
+        const ok = t => K.every(k => k[2](t)), TI = W.types.map(ok);
+        const sum = (v, all) => { let m = 0, a = 0; const by = new Map(); if (v) for (let i = 0; i < v.length; i += 4) { if (!all && (!TI[v[i]] || (three && !v[i + 1]))) continue; m += v[i + 2]; a += v[i + 3]; const o = by.get(v[i]) || [0, 0]; o[0] += v[i + 2]; o[1] += v[i + 3]; by.set(v[i], o); } return { m, a, by }; };
+        const keys = car ? Object.keys(W.seasons).filter(k => /P$/.test(k) === po).sort() : [`${y}${tag}`], span = car ? `${szn(FIRST)} to ${szn(cur)} (shot labels start in ${szn(FIRST)})` : szn(y), kick = `${span}, ${po ? 'playoffs' : 'regular season'}`;
+        const SRC = `Counted from the label the league’s scorers put on every shot in the play-by-play (driving layup, running dunk, step-back jump shot and so on), ${szn(FIRST)} on. This goes by the kind of shot, so it is not the same as “at the rim”, which goes by distance.`;
+        if (!car && (y < FIRST || !W.seasons[`${y}${tag}`])) return res({ title: `${id ? pname(id) + ': ' : ''}${label}`, kicker: 'Not on the site', headline: y < FIRST ? `Shot-by-shot labels start in ${szn(FIRST)}, so there is no ${label} count for ${szn(y)}` : `No ${po ? 'playoff ' : ''}shots on file for ${szn(y)}`, text: SRC, blocks: [], links: [{ t: `${Lab} this season`, q: `${id ? pname(id) + ' ' : 'best '}${label} percentage` }] });
+        if (keys.some(k => parseInt(k) < cur)) { try { await loadHist(); } catch (e) { } }
+        // everyone, for the league mark and the ranking
+        const TOT = new Map(); for (const k of keys) for (const pid in W.seasons[k] || {}) { const s = sum(W.seasons[k][pid]), o = TOT.get(+pid) || { id: +pid, m: 0, a: 0 }; o.m += s.m; o.a += s.a; TOT.set(+pid, o); }
+        const ALL = [...TOT.values()].filter(o => o.a > 0), lgM = ALL.reduce((s, o) => s + o.m, 0), lgA = ALL.reduce((s, o) => s + o.a, 0), byA = [...ALL].sort((a, b) => b.a - a.a), MIN = Math.max(po ? 5 : 10, Math.round(.25 * (byA[Math.min(19, byA.length - 1)]?.a || 0))), Q = ALL.filter(o => o.a >= MIN).sort((a, b) => b.m / b.a - a.m / a.a || b.a - a.a);
+        const tm = pid => D.P.get(pid)?.team || '', fr = (m, a) => a ? pc(m / a) : '–';
+        if (id) { const nm = pname(id), me = TOT.get(id) || { m: 0, a: 0 }, every = keys.reduce((s, k) => s + sum(W.seasons[k]?.[id], 1).a, 0), rk = Q.findIndex(o => o.id === id) + 1, vol = [...ALL].sort((a, b) => b.m - a.m).findIndex(o => o.id === id) + 1;
+          const links = [...['layups', 'floaters', 'pull-up jumpers', 'step-back jumpers', 'dunks'].filter(x => x !== label).slice(0, 3).map(x => ({ t: `His ${x}`, q: `${nm} ${x} percentage${po ? ' playoffs' : ''}` })), { t: `Best ${label} FG%`, q: `best ${label} percentage` }];
+          if (!me.a) return res({ title: `${nm}: ${label}`, kicker: kick, id: D.P.has(id) ? id : undefined, headline: `${nm} has not attempted ${/s$/.test(label) ? '' : 'a '}${label} ${car ? 'in that span' : po ? `in the ${szn(y)} playoffs` : `in ${szn(y)}`}`, text: SRC, blocks: [], links });
+          const by = new Map(); for (const k of keys) for (const [ti, o] of sum(W.seasons[k]?.[id]).by) { const x = by.get(ti) || [0, 0]; x[0] += o[0]; x[1] += o[1]; by.set(ti, x); }
+          const kinds = [...by].sort((a, b) => b[1][1] - a[1][1]), kindT = kinds.length > 1 ? [tb(['Kind of shot', 'Made', 'Att', 'FG%'], kinds.map(([ti, o]) => [W.types[ti].replace(/ shot$/i, ''), o[0], o[1], { v: fr(o[0], o[1]), s: o[1] ? o[0] / o[1] : -1, b: 1 }]), `His ${label} by the scorer’s label`)] : [];
+          const SK = Object.keys(W.seasons).filter(k => /P$/.test(k) === po).sort(), seaRows = SK.map(k => { const s = sum(W.seasons[k][id]); let lm = 0, la = 0; for (const pid in W.seasons[k]) { const z = sum(W.seasons[k][pid]); lm += z.m; la += z.a; } return s.a ? [szn(parseInt(k)), s.m, s.a, { v: fr(s.m, s.a), b: 1 }, fr(lm, la)] : null; }).filter(Boolean), seaT = seaRows.length > 1 ? [tb(['Season', 'Made', 'Att', 'FG%', 'League'], seaRows, `Season by season${po ? ', playoffs' : ''}`)] : [];
+          // every kind of shot he takes, grouped
+          const GR = [['Layups', t => /layup/i.test(t)], ['Dunks', t => /dunk/i.test(t)], ['Floaters', t => /float/i.test(t)], ['Hook shots', t => /hook/i.test(t)], ['Pull-up jumpers', t => /pull-?up/i.test(t)], ['Step-back jumpers', t => /step back/i.test(t)], ['Fadeaways', t => /fadeaway/i.test(t)], ['Turnaround shots', t => /turnaround/i.test(t)], ['Other jump shots', t => /jump/i.test(t) && !/float|pull-?up|step back|fadeaway|turnaround/i.test(t)]];
+          const allBy = new Map(); for (const k of keys) for (const [ti, o] of sum(W.seasons[k]?.[id], 1).by) { const x = allBy.get(ti) || [0, 0]; x[0] += o[0]; x[1] += o[1]; allBy.set(ti, x); }
+          const grRows = GR.map(([l, f]) => { let m = 0, a = 0; for (const [ti, o] of allBy) if (f(W.types[ti])) { m += o[0]; a += o[1]; } return a ? [l, m, a, { v: fr(m, a), b: 1 }, pc(a / every)] : null; }).filter(Boolean).sort((a, b) => b[2] - a[2]);
+          return res({ title: `${nm}: ${label}`, kicker: kick, id: D.P.has(id) ? id : undefined,
+            headline: `${fr(me.m, me.a)} on ${label}, ${me.m} of ${me.a}${car ? ` since ${szn(FIRST)}` : ''}`,
+            figs: [{ l: 'FG%', v: fr(me.m, me.a), n: label, b: 1 }, { l: 'Made', v: me.m, n: vol && me.m ? (vol === 1 ? 'most in the league' : `${ord(vol)} most`) : '' }, { l: 'Attempts', v: me.a, n: every ? `${pc(me.a / every, 0)} of his shots` : '' }, { l: 'League', v: fr(lgM, lgA), n: `all players, ${label}` }, { l: 'Rank', v: rk ? ord(rk) : '–', n: rk ? `of ${Q.length} with ${MIN}+ attempts` : `needs ${MIN} attempts` }],
+            text: `${SRC}${K.length > 1 || three ? '' : ` “${Lab}” here takes in every label with that word in it.`} The league mark is every player’s ${label} added together. In the last table the kinds overlap: a step-back fadeaway counts in both.`,
+            blocks: [...kindT, ...seaT, ...(grRows.length > 1 ? [tb(['Kind', 'Made', 'Att', 'FG%', 'Share of his shots'], grRows, 'Every kind of shot he takes')] : [])], links }); }
+        // leaders
+        const teams = P.teams || [], pool = teams.length ? ALL.filter(o => teams.includes(tm(o.id))) : ALL, low = has(/ (worst|lowest|least|fewest|bottom) /), byAtt = has(/ (attempts?|attempted|takes?|taken|tries|tried|shoots the most) /), byPct = !byAtt && has(/ (percentage|percent|pct|fg|fgp|accuracy|efficien\w+|best|worst|lowest|highest|shooters?|finishers?) /) && !has(/ (most|total|leaders in made) /);
+        const R = byPct ? pool.filter(o => o.a >= (teams.length ? Math.min(MIN, 10) : MIN)).sort((a, b) => (b.m / b.a - a.m / a.a) * (low ? -1 : 1) || b.a - a.a) : [...pool].sort((a, b) => ((byAtt ? b.a - a.a : b.m - a.m) || b.a - a.a) * (low ? -1 : 1));
+        if (!R.length) return null; const t0 = R[0], t1 = R[1], val = o => byPct ? fr(o.m, o.a) : byAtt ? o.a : o.m, where = teams.length ? ` on the ${teams.map(t => D.T[t]?.name || t).join(' and ')}` : '';
+        return res({ title: `${Lab}${byPct ? ' FG%' : byAtt ? ' attempted' : ' made'}: ${low ? (byPct ? 'lowest' : 'fewest') : 'top'} players${where}`, kicker: `${kick}${byPct ? `, ${teams.length ? Math.min(MIN, 10) : MIN}+ attempts` : ''}`,
+          headline: `${pname(t0.id)} ${byPct ? `at ${fr(t0.m, t0.a)} (${t0.m} of ${t0.a})` : `with ${val(t0)}`}${t1 ? `, ${low ? 'then' : 'ahead of'} ${pname(t1.id)} (${val(t1)})` : ''}`,
+          text: `${SRC} League: ${fr(lgM, lgA)} on ${label}.`,
+          blocks: [tbN(25, ['#', 'Player', 'Team', 'Made', 'Att', 'FG%'], R.slice(0, 100).map((o, i) => [i + 1, pc2(o.id), tm(o.id), byPct || byAtt ? o.m : { v: o.m, b: 1 }, byAtt ? { v: o.a, b: 1 } : o.a, byPct ? { v: fr(o.m, o.a), s: o.m / o.a, b: 1 } : fr(o.m, o.a)]))],
+          links: [{ t: `Most ${label} made`, q: `most ${label} made` }, { t: `Best ${label} FG%`, q: `best ${label} percentage` }, ...['layups', 'floaters', 'pull-up jumpers', 'hook shots'].filter(x => x !== label).slice(0, 2).map(x => ({ t: `Best ${x} FG%`, q: `best ${x} percentage` }))].filter(l => norm(l.q).trim() !== n.trim()) }); } } }
   /* ---------- win probability added (WPA), this season, from play-by-play */
   if (has(/ (wpa|win prob(ability)? added|win probability|win prob|biggest (plays|shots|buckets)|most clutch (plays|shots)|biggest play|biggest shot) /) && !has(/ (playoffs?|career|all time|ever) /)) {
     let W = null; try { W = await load('wpa.json', x => x); } catch (e) { }
