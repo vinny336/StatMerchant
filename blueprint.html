@@ -540,7 +540,7 @@ footer a{color:#fff!important}
 .fbr .mk{display:none}.fbr em{font:400 16px Barlow,sans-serif!important;font-style:normal!important;flex-basis:100%;margin:0!important}
 
 @media(max-width:600px){.logo,header .logo{font-size:25px!important}.gm div span:nth-child(2){font-size:19px!important}.gm div span:last-child{font-size:21px!important}.ph .figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px!important}.ph .fig b{font-size:38px!important}.ph .fig span{font-size:13.5px}.tabs a{padding:5px 12px!important;font-size:14.5px}#ans .figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px!important}#ans .figs .fig b,#ans .figs .fig:first-child b{font-size:36px!important}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
 
 #totop,.av,.live,.pr .tr b,.cm .tr b,.lg i,.sw b,.dbo,.dbf,.jr>img{border-radius:999px!important}
 .pr .tr,.imb,.awb,.msb,.vb{background:var(--bpt)!important}.imb::after{background:var(--bp)!important;width:1px!important}
@@ -608,5 +608,59 @@ function fix(){
 }
 var v=document.getElementById('view'); if(v)new MutationObserver(fix).observe(v,{childList:true,subtree:true}); fix();
 var p=document.createElement('p'); p.className='bpn'; p.textContent='Blueprint preview. The live statmerchant.net is unchanged.'; document.body.prepend(p);
+})();
+
+/* saved pictures in the Blueprint look: white sheet, serif name, outlined pills, hairline stat grid, line-drawn court */
+(function(){
+  if (typeof shareSubject !== 'function') return;
+  var SER = '"Barlow Condensed", Georgia, serif', SAN = 'Barlow, system-ui, sans-serif', BL = '#1b2be0', INK = '#111111', MU = '#5c5c66';
+  try { ['400 40px ' + SER, 'italic 400 40px ' + SER, '500 16px ' + SAN, '400 16px ' + SAN].forEach(function (f) { document.fonts.load(f, 'Aaž'); }); } catch (e) { }
+  var old = shareSubject;
+  function card(K, o) {
+    var x = K.x, W = K.W, H = K.H, X0 = 40, P = o.panel, CW = P ? 700 : W - 80;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.shadowColor = 'transparent'; x.shadowBlur = 0; x.shadowOffsetY = 0; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'miter';
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+    var sp = function (v) { try { x.letterSpacing = v; } catch (e) { } };
+    var fit = function (s, w) { s = String(s); if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trim() + '…'; };
+    var caps = function (s, px, py, size, col, align, maxW) { x.font = '500 ' + size + 'px ' + SAN; sp((size * .14).toFixed(2) + 'px'); x.fillStyle = col; x.textAlign = align || 'left'; s = String(s).toUpperCase(); if (maxW) s = fit(s, maxW); x.fillText(s, px, py); var w = x.measureText(s).width; sp('0px'); x.textAlign = 'left'; return w; };
+    var wrap = function (s, w, n) { var L = [], l = ''; String(s).split(' ').forEach(function (wd) { var u = l ? l + ' ' + wd : wd; if (x.measureText(u).width > w && l) { L.push(l); l = wd; } else l = u; }); if (l) L.push(l); if (L.length > n) { L = L.slice(0, n); L[n - 1] = fit(L[n - 1] + ' …', w); } return L; };
+    // brand and the line at the top
+    x.font = 'italic 400 31px ' + SER; x.fillStyle = BL; x.fillText('Stat Merchant', X0, 64); var bw = x.measureText('Stat Merchant').width;
+    if (o.kicker) caps(o.kicker, X0 + CW, 58, 11.5, MU, 'right', CW - bw - 40);
+    // the name: first name upright, the rest in italics
+    var T = String(o.title || '').trim(), i = T.indexOf(' '), L = i > 0 ? [T.slice(0, i), T.slice(i + 1)] : [T], big = !o.sub && !o.head, many = (o.figs || []).length > 8, fs = big ? (many ? 92 : 112) : 86;
+    for (; fs > 40; fs -= 2) { if (L.every(function (l, k) { x.font = (k ? 'italic ' : '') + '400 ' + fs + 'px ' + SER; return x.measureText(l).width <= CW; })) break; }
+    var y = many ? 86 : 98; L.forEach(function (l, k) { y += fs * (k ? .9 : .84); x.font = (k ? 'italic ' : '') + '400 ' + fs + 'px ' + SER; x.fillStyle = INK; x.fillText(fit(l, CW), X0 - 2, y); });
+    y += 20;
+    if (o.sub) { x.font = '500 21px ' + SAN; x.fillStyle = INK; y += 14; x.fillText(fit(String(o.sub).replace(/^./, function (c) { return c.toUpperCase(); }), CW), X0, y); y += 14; }
+    // pills: team, position, number, height, age
+    var up = function (s) { s = String(s).trim(); return s ? s[0].toUpperCase() + s.slice(1) : ''; }, pills = [];
+    if (o.over) pills.push(o.over); if (P && P.l1) String(P.l1).split(', ').forEach(function (s) { pills.push(up(s)); }); if (P && P.l2) String(P.l2).split(', ').forEach(function (s) { pills.push(up(s)); });
+    pills = pills.filter(function (s, k, A) { return s && s !== T && A.indexOf(s) === k; });
+    if (pills.length) { var px = X0, ph = 32; y += 6; x.font = '500 15px ' + SAN; pills.forEach(function (s) { var w = x.measureText(s).width + 28; if (px + w > X0 + CW) { px = X0; y += ph + 8; } x.strokeStyle = BL; x.lineWidth = 1.3; x.beginPath(); if (x.roundRect) x.roundRect(px, y, w, ph, ph / 2); else x.rect(px, y, w, ph); x.stroke(); x.fillStyle = BL; x.fillText(s, px + 14, y + 21); px += w + 8; }); y += ph + 10; }
+    var F = (o.figs || []).slice(0, 12);
+    if (o.head) { var hs = F.length ? 18 : 26; x.font = '400 ' + hs + 'px ' + SAN; var hl = wrap(o.head, CW, F.length ? 2 : 7); x.fillStyle = F.length ? MU : INK; y += 6; hl.forEach(function (l) { y += hs * 1.4; x.fillText(l, X0, y); }); y += 8; }
+    // the numbers: hairline, big serif figure, label, rank
+    var ranked = false;
+    if (F.length) { var cols = F.length <= 4 ? Math.max(2, F.length) : P ? 4 : Math.min(6, Math.ceil(F.length / 2)), rows = Math.ceil(F.length / cols), bot = H - 46, avail = bot - y - 14; while (rows > 1 && avail / rows < 78) rows--; F = F.slice(0, rows * cols);
+      var rh = Math.min(126, avail / rows), gy = Math.max(y + 14, bot - rows * rh), gap = 22, cw = (CW - gap * (cols - 1)) / cols, ns0 = Math.max(28, Math.min(58, (rh - 66) / .8));
+      F.forEach(function (f, k) { var cx = X0 + (k % cols) * (cw + gap), ty = gy + Math.floor(k / cols) * rh; x.fillStyle = INK; x.fillRect(cx, ty, cw, 1);
+        var v = String(f.v), ns = ns0; for (; ns > 22; ns -= 2) { x.font = '400 ' + ns + 'px ' + SER; if (x.measureText(v).width <= cw) break; } x.font = '400 ' + ns + 'px ' + SER; x.fillStyle = BL; var nb = ty + 12 + ns0 * .8; x.fillText(v, cx - 1, nb);
+        var lab = (typeof SHARE_LONG !== 'undefined' && SHARE_LONG[String(f.l).toUpperCase()] || String(f.l)).replace(/ %$/, ''); x.font = '500 16px ' + SAN; x.fillStyle = INK; x.fillText(fit(lab, cw), cx, nb + 25);
+        if (f.n && String(f.n).toLowerCase() !== lab.toLowerCase() && rh >= 86) { caps(f.n, cx, nb + 43, 10.5, MU, 'left', cw); if (/\bof \d+/.test(String(f.n))) ranked = true; } }); }
+    // right side: a half court in line, the team's mark in the lane, the player in front
+    if (P) { var PX = 780, PY = 30, PW = W - 40 - PX, PH = H - 76 - PY, mid = PX + PW / 2, ft = PW / 50, kw = 16 * ft, kh = 19 * ft;
+      x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip(); x.fillStyle = '#eef0ff'; x.fillRect(mid - kw / 2, PY, kw, kh);
+      x.strokeStyle = BL; x.lineWidth = 1.4; x.beginPath(); x.moveTo(mid - kw / 2, PY); x.lineTo(mid - kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY); x.stroke();
+      x.beginPath(); x.arc(mid, PY + kh, 6 * ft, 0, Math.PI); x.stroke(); x.save(); x.setLineDash([7, 7]); x.beginPath(); x.arc(mid, PY + kh, 6 * ft, Math.PI, 2 * Math.PI); x.stroke(); x.restore();
+      (function () { var R = 23.75 * ft, hy = PY + 5.25 * ft, c3 = 22 * ft, a = Math.acos(Math.min(1, c3 / R)); x.beginPath(); x.moveTo(mid + c3, PY); x.lineTo(mid + c3, hy + R * Math.sin(a)); x.arc(mid, hy, R, a, Math.PI - a); x.lineTo(mid - c3, PY); x.stroke(); x.beginPath(); x.arc(mid, hy, .75 * ft * 1.6, 0, 7); x.stroke(); x.beginPath(); x.moveTo(mid - 3 * ft, PY + 4 * ft); x.lineTo(mid + 3 * ft, PY + 4 * ft); x.stroke(); })();
+      if (P.logo) { var z = Math.min(kw, kh) * (P.img ? .5 : .78), lw = P.logo.naturalWidth || 1, lh = P.logo.naturalHeight || 1, f = z / Math.max(lw, lh); x.drawImage(P.logo, mid - lw * f / 2, PY + (P.img ? 14 : (kh - lh * f) / 2), lw * f, lh * f); }
+      else if (P.big && !P.img) { x.font = '400 ' + Math.min(110, kw * .62) + 'px ' + SER; x.fillStyle = BL; x.textAlign = 'center'; x.fillText(String(P.big), mid, PY + kh * .62); x.textAlign = 'left'; }
+      if (P.img) { var hh = Math.min(PH - 96, 430), ww = P.img.naturalWidth / P.img.naturalHeight * hh; if (ww > PW + 60) { ww = PW + 60; hh = ww * P.img.naturalHeight / P.img.naturalWidth; } x.drawImage(P.img, mid - ww / 2, PY + PH - hh, ww, hh); }
+      x.restore(); x.strokeStyle = BL; x.lineWidth = 1.4; x.strokeRect(PX, PY, PW, PH);
+      var sw = caps('statmerchant.net', PX + PW, H - 32, 11.5, BL, 'right'); if (ranked) caps('Ranks shown under each stat', PX, H - 32, 10.5, MU, 'left', PW - sw - 16); }
+    else caps('statmerchant.net', W - 40, H - 24, 11.5, BL, 'right');
+  }
+  shareSubject = function (K, o) { try { card(K, o); } catch (e) { console.error(e); old(K, o); } };
 })();
 </script></body></html>
