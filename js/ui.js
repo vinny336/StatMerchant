@@ -563,13 +563,16 @@ function shareKit() {
     x.beginPath(); x.arc(mid, PY + kh, 6 * ft, 0, Math.PI); x.stroke();
     { const R = 23.75 * ft, hy = PY + 5.25 * ft, cx = 22 * ft, a = Math.acos(Math.min(1, cx / R)); x.beginPath(); x.moveTo(mid + cx, PY); x.lineTo(mid + cx, hy + R * Math.sin(a)); x.arc(mid, hy, R, a, Math.PI - a); x.lineTo(mid - cx, PY); x.stroke(); }
     // the number or letters painted inside the lane
-    const big = String(o.big ?? ''); if (big) { const ink = K.on(d.key), edge = [o.c2, o.c1, '#17120e'].find(h => h && Math.abs(K.lum(h) - K.lum(ink)) > .4 && Math.abs(K.lum(h) - K.lum(d.key)) > .08) || null;
+    if (o.logo) { const z = Math.min(kw - 30 * s, kh - 34 * s), lw = o.logo.naturalWidth || 1, lh = o.logo.naturalHeight || 1, f = z / Math.max(lw, lh); x.drawImage(o.logo, mid - lw * f / 2, PY + (kh - lh * f) / 2, lw * f, lh * f); }
+    const big = o.logo ? '' : String(o.big ?? ''); if (big) { const ink = K.on(d.key), edge = [o.c2, o.c1, '#17120e'].find(h => h && Math.abs(K.lum(h) - K.lum(ink)) > .4 && Math.abs(K.lum(h) - K.lum(d.key)) > .08) || null;
       const fs = Math.min(K.fitFont(big, 400 * s, 30 * s, kw - 30 * s), (kh - 44 * s) / .72); x.font = K.cf(fs); const by = PY + (kh + fs * .72) / 2 + 2 * s; x.textAlign = 'center'; x.lineJoin = 'round';
       if (edge) { x.lineWidth = Math.max(3, fs * .05); x.strokeStyle = edge; x.strokeText(big, mid, by); } x.fillStyle = ink; x.fillText(big, mid, by); x.textAlign = 'left'; }
-    if (o.img) { const hh = Math.min(PH - FH - 60 * s, 352 * s), ww = o.img.naturalWidth / o.img.naturalHeight * hh; x.save(); x.shadowColor = 'rgba(40,18,0,.5)'; x.shadowBlur = 26 * s; x.shadowOffsetY = 6 * s; x.drawImage(o.img, mid - ww / 2, floor - hh, ww, hh); x.restore(); }
+    if (o.img) { const hh = Math.min(PH - FH - 60 * s, (o.tall ? 404 : 352) * s), ww = o.img.naturalWidth / o.img.naturalHeight * hh; x.save(); x.shadowColor = 'rgba(40,18,0,.5)'; x.shadowBlur = 26 * s; x.shadowOffsetY = 6 * s; x.drawImage(o.img, mid - ww / 2, floor - hh, ww, hh); x.restore(); }
     if (FH) { x.fillStyle = d.band; x.fillRect(PX, floor, PW, FH); const ink = K.on(d.band); K.fitFont(String(o.l1).toUpperCase(), 30, 18, PW - 36); x.fillStyle = ink; x.textAlign = 'center'; x.fillText(String(o.l1).toUpperCase(), mid, floor + (o.l2 ? 41 : 42)); if (o.l2) { x.font = K.tf(16); x.globalAlpha = .86; x.fillText(K.fit(o.l2, PW - 36), mid, floor + 64); x.globalAlpha = 1; } x.textAlign = 'left'; }
     x.restore();
   };
+  // the team's mark for the lane: only if the site's own image layer offers one that may be drawn into a saved picture (it is checked on a scratch canvas first)
+  K.mark = async t => { try { if (typeof shareTeamLogo !== 'function' || !t) return null; const im = await shareTeamLogo(t); if (!im) return null; const sc = Object.assign(document.createElement('canvas'), { width: 8, height: 8 }), sx = sc.getContext('2d'); sx.drawImage(im, 0, 0, 8, 8); sx.getImageData(0, 0, 1, 1); return im; } catch (e) { return null; } };
   K.done = () => new Promise(r => c.toBlob(r, 'image/png'));
   return K;
 }
@@ -689,7 +692,7 @@ async function answerImage(a) {
     const mn = figs.find(f => f.l === 'MIN'); figs = figs.filter(f => f.l !== 'MIN'); { const ORD = ['PTS', 'REB', 'AST', 'FG%', '3P%', 'FT%', 'TS%', '3PM', 'STL', 'BLK', '+/-'], at = f => { const i = ORD.indexOf(f.l); return i < 0 ? 99 : i; }; figs = figs.slice().sort((u, v) => at(u) - at(v)).map(f => f.q == null && D.S && Object.values(D.S).some(z => z.n === f.n) ? { ...f, n: 'Not ranked' } : f); } head = ''; kicker = `${szn(D.season)}, ${plural(p.gp, 'game')}${mn ? `, ${mn.v} minutes` : ''}`; }
   const POS = { PG: 'point guard', SG: 'shooting guard', SF: 'small forward', PF: 'power forward', C: 'center' }, ht = p && p.ht ? String(p.ht).replace('-', "'") + '"' : '';
   let panel = null; if (p && t) { const img = await K.shot(p.id), pos = POS[pos5(p)] || '', num = !stint && p.num != null && p.num !== '' ? String(p.num) : '';
-    panel = { c1: t.c1, c2: t.c2, img, big: num || t.ab, l1: [num ? 'No. ' + num : '', pos].filter(Boolean).join(', ') || `${t.city} ${t.name}`, l2: [ht, !stint && p.age ? 'age ' + p.age : ''].filter(Boolean).join(', ') }; }
+    panel = { c1: t.c1, c2: t.c2, img, tall: 1, logo: await K.mark(t), big: t.ab, l1: [num ? 'No. ' + num : '', pos].filter(Boolean).join(', ') || `${t.city} ${t.name}`, l2: [ht, !stint && p.age ? 'age ' + p.age : ''].filter(Boolean).join(', ') }; }
   else if (t) panel = { c1: t.c1, c2: t.c2, big: t.ab, l1: `${t.city} ${t.name}` };
   shareSubject(K, { kicker, over: p && t ? `${t.city} ${t.name}` : '', tint: t ? K.tint(t.c1, t.c2) : null, title, sub, head, figs, panel });
   return K.done();
