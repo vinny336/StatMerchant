@@ -387,7 +387,8 @@ hs = s27('leaguehustlestatsplayer_regular-season_totals').drop_duplicates('playe
 im = s27('nba_player_impact').drop_duplicates('player_id').set_index('player_id')
 gv = s27('gravity').set_index('player_id'); sq = s27('shot_quality').set_index('player_id'); lv = s27('leverage').set_index('player_id')
 dk = s27('dunk_scores').groupby('player_id').dunk_score.agg(['max', 'mean', 'count'])
-mu = s27('matchupsrollup_regular-season_totals').groupby('def_player_id')[['partial_poss', 'player_pts', 'matchup_fgm', 'matchup_fga']].sum()
+mu = s27('matchupsrollup_regular-season_totals'); mu = mu[mu.position == 'TOTAL'] if 'position' in mu.columns and (mu.position == 'TOTAL').any() else mu  # the file also carries a G, F and C row per defender: adding them to TOTAL counted every shot twice
+mu = mu.groupby('def_player_id')[['partial_poss', 'player_pts', 'matchup_fgm', 'matchup_fga', 'matchup_fg3_m', 'matchup_fg3_a']].sum()
 xw = rd(f'e/nba_player_crosswalk_{CUR}.parquet').dropna(subset=['nba_player_id']).drop_duplicates('nba_player_id').set_index('nba_player_id')
 ro = s27('rosters').drop_duplicates('player_id').set_index('player_id')
 adv = lambda c: pm['adv_' + c]
@@ -470,7 +471,7 @@ G = 'Defense'
 H = lambda c: hs[c].reindex(pm.index)
 add('defl','DEFL','Deflections',G,T,H('deflections'), dk='hus'); add('cont','CONT','Contested shots',G,T,H('contested_shots'), dk='hus'); add('chrg','CHRG','Charges drawn (total)',G,CU,H('charges_drawn'),0); add('loose','LOOSE','Loose balls recovered',G,T,H('loose_balls_recovered'), dk='hus')
 add('rimfg','RIM DFG%','Opponent FG% at the rim',G,P,pm.ptdef_def_rim_fg_pct,good=-1,q=['rimfga',45],desc='What opponents shoot within six feet when this player defends the shot.'); add('rimfga','RIM DFGA','Rim shots defended',G,T,pm.ptdef_def_rim_fga)
-M = mu.reindex(pm.index); add('mufg','MU FG%','Matchup FG% allowed',G,P,M.matchup_fgm/M.matchup_fga.replace(0,np.nan),good=-1,q=['mufga',60],desc='What opponents shoot while this player is their matchup.'); add('mufga','MU FGA','Shots faced as primary defender',G,T,M.matchup_fga,good=0); add('mupts','MU PTS','Matchup points allowed per 100',G,R,M.player_pts/M.partial_poss.replace(0,np.nan)*100,1,-1,q=['mufga',60],desc='Points the matched-up opponent scores per 100 matchup possessions.')
+M = mu.reindex(pm.index); add('mufg','MU FG%','Matchup FG% allowed',G,P,M.matchup_fgm/M.matchup_fga.replace(0,np.nan),good=-1,q=['mufga',60],desc='What opponents shoot while this player is their matchup.'); add('mufga','MU FGA','Shots faced as primary defender',G,T,M.matchup_fga,good=0); add('mu3','MU 3P%','Matchup 3PT% allowed',G,P,M.matchup_fg3_m/M.matchup_fg3_a.replace(0,np.nan),good=-1,q=['mu3a',100],desc='What opponents shoot from three while this player is their matchup (the defender the tracking data assigns to the shooter).'); add('mu3a','MU 3PA','Threes faced as primary defender',G,T,M.matchup_fg3_a,good=0); add('mupts','MU PTS','Matchup points allowed per 100',G,R,M.player_pts/M.partial_poss.replace(0,np.nan)*100,1,-1,q=['mufga',60],desc='Points the matched-up opponent scores per 100 matchup possessions.')
 add('drtg','DRTG','Defensive rating',G,R,adv('def_rating'),good=-1,desc='Points the team allows per 100 possessions with the player on the floor.'); add('scr','SCR AST','Screen assists',G,T,H('screen_assists'), dk='hus')
 G = 'Impact'
 if ONOFF is not None:
