@@ -3,7 +3,7 @@ Regular season and playoffs, this season and the two before it. Usage: python bu
 import pandas as pd, json, sys, os
 RAW, OUT = sys.argv[1], sys.argv[2]
 CUR = json.load(open(os.path.join(OUT, 'core.json')))['season']
-types, seasons, last = [], {}, {}
+types, seasons, last, teams = [], {}, {}, {}
 for y in (CUR - 2, CUR - 1, CUR):
     f = f'{RAW}/s/shots_{y}.parquet' if y == CUR else f'{RAW}/h/shots_{y}.parquet'
     if not os.path.exists(f): continue
@@ -21,6 +21,17 @@ for y in (CUR - 2, CUR - 1, CUR):
             out.setdefault(str(int(pid)), []).extend([types.index(st), int(t3), int(m), int(a)])
         seasons[f'{y}{tag}'] = out
         last[f'{y}{tag}'] = int(d.game_id.astype(int).max())
+        if y == CUR and not tag:  # by team: what each team takes, and what is taken against it (the other team in the same game)
+            pair = d.groupby('game_id').team_tricode.unique()
+            pair = {g: list(v) for g, v in pair.items() if len(v) == 2}
+            d2 = d[d.game_id.isin(pair)]
+            d2 = d2.assign(opp=[pair[g][1] if pair[g][0] == t else pair[g][0] for g, t in zip(d2.game_id, d2.team_tricode)])
+            def pack(col):
+                o = {}
+                for tm, st, t3, m, a in d2.groupby([col, 'st', 't3']).m.agg(['sum', 'count']).reset_index().itertuples(index=False):
+                    o.setdefault(tm, []).extend([types.index(st), int(t3), int(m), int(a)])
+                return o
+            teams = dict(own=pack('team_tricode'), opp=pack('opp'), gp={t: int(n) for t, n in d2.groupby('team_tricode').game_id.nunique().items()}, through=int(d2.game_id.astype(int).max()))
 assert str(CUR) in seasons and len(seasons[str(CUR)]) > 300, 'no shots for the current season'
-json.dump(dict(season=CUR, types=types, seasons=seasons), open(os.path.join(OUT, 'shottypes.json'), 'w'), separators=(',', ':'))
+json.dump(dict(season=CUR, types=types, seasons=seasons, teams=teams), open(os.path.join(OUT, 'shottypes.json'), 'w'), separators=(',', ':'))
 print('shottypes', len(types), {k: len(v) for k, v in seasons.items()})
