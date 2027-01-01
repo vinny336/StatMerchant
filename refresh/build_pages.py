@@ -7,6 +7,17 @@ try:
     import build_cards as CARDS
 except Exception as _e:
     CARDS = None; print('preview cards off:', _e)
+# Optional pictures for the preview cards. refresh/card_photos.py is not part of this build: if it exists, its photo(player_id)
+# and logo(team_abbreviation) may each return a PIL image (or None). Anything it raises is ignored and the card is drawn without.
+try:
+    import card_photos as PHOTOS
+except Exception:
+    PHOTOS = None
+def pic(kind, key):
+    try:
+        f = getattr(PHOTOS, kind, None) if PHOTOS else None; return f(key) if f else None
+    except Exception as x:
+        print('card picture skipped', kind, key, x); return None
 POS5 = {'PG': 'Point guard', 'SG': 'Shooting guard', 'SF': 'Small forward', 'PF': 'Power forward', 'C': 'Center'}
 try:
     P5 = json.load(open(f"{sys.argv[1] if len(sys.argv) > 1 else '.'}/data/positions.json")).get('players', {})
@@ -77,7 +88,7 @@ for p in P:
 <p class="sub">Want something specific? Ask the search on the <a href="/">home page</a>, for example “{e(p['name'])} last 10 games” or “{e(p['name'])} shooting splits vs teams over .500”.</p>
 <h2>{e(t['name'] if t else p['team'])} teammates</h2><ul class="links">{''.join(f'<li>{plink(q)}</li>' for q in mates)}</ul>"""
     c1 = t['c1'] if t else '#2146b8'; c2 = t['c2'] if t else '#e4571b'; rkn = lambda k: (f"{ordn(rank(p, k))} of {len(REG)}" if rank(p, k) else '')
-    img = card(CARDS.player_card if CARDS else None, f"player/{p['slug']}", p['name'], tn, c1, c2, p['team'], f"{SZN}, {g} game{'s' if g != 1 else ''}", [('Points', f1(v['pts']), rkn('pts')), ('Rebounds', f1(v['reb']), rkn('reb')), ('Assists', f1(v['ast']), rkn('ast'))], [('FG%', pc(v['fgp'])), ('3P%', pc(v['fg3p'])), ('FT%', pc(v['ftp'])), ('TS%', pc(v['ts'])), ('STL', f1(v['stl'])), ('BLK', f1(v['blk']))], ', '.join(x for x in [f"No. {p['num']}" if p.get('num') not in (None, '') else '', POS5.get(P5.get(str(p['id'])) or '', '') or POSN.get(p.get('pos') or '', '')] if x), ', '.join(x for x in [str(p['ht']).replace('-', "'") + '"' if p.get('ht') else '', f"age {p['age']}" if p.get('age') else ''] if x))
+    img = card(CARDS.player_card if CARDS else None, f"player/{p['slug']}", p['name'], tn, c1, c2, p['team'], f"{SZN}, {g} game{'s' if g != 1 else ''}", [('Points', f1(v['pts']), rkn('pts')), ('Rebounds', f1(v['reb']), rkn('reb')), ('Assists', f1(v['ast']), rkn('ast'))], [('FG%', pc(v['fgp'])), ('3P%', pc(v['fg3p'])), ('FT%', pc(v['ftp'])), ('TS%', pc(v['ts'])), ('STL', f1(v['stl'])), ('BLK', f1(v['blk']))], ', '.join(x for x in [f"No. {p['num']}" if p.get('num') not in (None, '') else '', POS5.get(P5.get(str(p['id'])) or '', '') or POSN.get(p.get('pos') or '', '')] if x), ', '.join(x for x in [str(p['ht']).replace('-', "'") + '"' if p.get('ht') else '', f"age {p['age']}" if p.get('age') else ''] if x), pic('photo', p['id']), pic('logo', p['team']))
     urls.append(page(f"player/{p['slug']}", f"{p['name']} stats {SZN}: {f1(v['pts'])} PPG, {f1(v['reb'])} RPG, {f1(v['ast'])} APG | Stat Merchant", f"{p['name']} {SZN} stats for the {tn}: {line}. Game logs, shooting splits, shot charts, percentiles and hit rates, updated daily.", body, {"@context": "https://schema.org", "@type": "Person", "name": p['name'], "url": f"{SITE}/player/{p['slug']}/", "jobTitle": "Basketball player", "memberOf": {"@type": "SportsTeam", "name": tn}}, t['c1'] if t and t['c1'] != '#000000' else '#2146b8', img))
 for t in c['teams']:
     tn = f"{t['city']} {t['name']}"; R = sorted([p for p in P if p['team'] == t['ab'] and p['gp']], key=lambda p: -(val(p, 'pts') or 0))
@@ -86,7 +97,7 @@ for t in c['teams']:
 <div class="tiles"><div class="tile"><span>Record</span><b>{t['w']}-{t['l']}</b><small>{ordn(t['seed'])} in the {t['conf']}</small></div><div class="tile"><span>Net rating</span><b>{sg(t['net_rtg'])}</b><small>{ordn(trank(t,'net_rtg'))} of 30</small></div><div class="tile"><span>Offense</span><b>{f1(t['off_rtg'])}</b><small>{ordn(trank(t,'off_rtg'))} of 30</small></div><div class="tile"><span>Defense</span><b>{f1(t['def_rtg'])}</b><small>{ordn(trank(t,'def_rtg',True))} of 30</small></div><div class="tile"><span>Pace</span><b>{f1(t['pace'])}</b><small>{ordn(trank(t,'pace'))} of 30</small></div><div class="tile"><span>Last 10</span><b>{e(str(t['l10']))}</b><small>Streak {e(str(t['strk']))}</small></div><div class="tile"><span>Home</span><b>{e(str(t['home']))}</b></div><div class="tile"><span>Road</span><b>{e(str(t['road']))}</b></div></div>
 <div class="cta"><a class="btn go" href="/#t-{t['ab'].lower()}">Full team page</a><a class="btn" href="/#teams">Team rankings</a><a class="btn" href="/#games">Scores and schedule</a></div>
 <h2>Players</h2><div class="scroll"><table><thead><tr><th>Player</th><th>GP</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>TS%</th></tr></thead><tbody>{rows}</tbody></table></div>"""
-    img = card(CARDS.team_card if CARDS else None, f"team/{t['slug']}", tn, t['c1'], t['c2'], t['ab'], f"{SZN} season", [('Record', f"{t['w']}-{t['l']}", f"{ordn(t['seed'])} in the {t['conf']}"), ('Net rating', sg(t['net_rtg']), f"{ordn(trank(t,'net_rtg'))} of 30"), ('Last 10', str(t['l10']), f"Streak {t['strk']}")], [('Offense', f1(t['off_rtg'])), ('Defense', f1(t['def_rtg'])), ('Pace', f1(t['pace'])), ('Home', str(t['home'])), ('Road', str(t['road']))], f"{t['conf']}ern Conference", f"{ordn(trank(t,'off_rtg'))} offense, {ordn(trank(t,'def_rtg',True))} defense")
+    img = card(CARDS.team_card if CARDS else None, f"team/{t['slug']}", tn, t['c1'], t['c2'], t['ab'], f"{SZN} season", [('Record', f"{t['w']}-{t['l']}", f"{ordn(t['seed'])} in the {t['conf']}"), ('Net rating', sg(t['net_rtg']), f"{ordn(trank(t,'net_rtg'))} of 30"), ('Last 10', str(t['l10']), f"Streak {t['strk']}")], [('Offense', f1(t['off_rtg'])), ('Defense', f1(t['def_rtg'])), ('Pace', f1(t['pace'])), ('Home', str(t['home'])), ('Road', str(t['road']))], f"{t['conf']}ern Conference", f"{ordn(trank(t,'off_rtg'))} offense, {ordn(trank(t,'def_rtg',True))} defense", pic('logo', t['ab']))
     urls.append(page(f"team/{t['slug']}", f"{tn} stats {SZN}: {t['w']}-{t['l']}, roster and rankings | Stat Merchant", f"{tn} {SZN}: {t['w']}-{t['l']}, {ordn(t['seed'])} in the {t['conf']}. Offense, defense and pace rankings plus every player's stats, updated daily.", body, {"@context": "https://schema.org", "@type": "SportsTeam", "name": tn, "sport": "Basketball", "url": f"{SITE}/team/{t['slug']}/"}, t['c1'] if t['c1'] != '#000000' else '#2146b8', img))
 A = sorted([p for p in P if p['gp']], key=lambda p: slug(p['name'].split(' ', 1)[-1] + ' ' + p['name']))
 urls.append(page('players', f"NBA player stats {SZN}: every player A to Z | Stat Merchant", f"Stats for all {len(A)} NBA players in {SZN}: points, rebounds, assists, shooting and impact, updated daily.", f"""<div class="hero"><h1>NBA player stats, {SZN}</h1><p class="lead">All {len(A)} players who have appeared in a game this season. Open a name for his numbers, or <a href="/#players">sort the full leaderboard</a>.</p></div><ul class="az">{''.join(f'<li>{plink(p)} <span style="color:var(--mute)">{p["team"]}, {f1(val(p,"pts"))} PPG</span></li>' for p in A)}</ul>"""))
