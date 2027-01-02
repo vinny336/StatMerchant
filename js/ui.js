@@ -557,11 +557,25 @@ const shareFonts = () => shareFontsP ||= Promise.all([['SM Cond', 'ar-c900', 900
 function shareKit() {
   const W = 1200, H = 675, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
   const CF = '"SM Cond", "Barlow Condensed", Barlow, system-ui, sans-serif', XF = '"SM Wide", Barlow, system-ui, sans-serif', TF = '"SM Text", Barlow, system-ui, sans-serif';
-  const K = { W, H, c, x, BG: '#091426', INK: '#ffffff', MUTE: '#b4c4da', SOFT: '#d5e0ee', OR: '#ff7938', AMB: '#ffc15a', TRK: '#32435b', TILE: '#15253d', LINE: '#384962', DIM: '#92a6bf' };
+  // Resolve light-dark() on the page before painting the standalone PNG.
+  const probe = document.createElement('span');
+  probe.hidden = true;
+  document.body.append(probe);
+  const color = key => {
+    probe.style.color = 'var(--' + key + ')';
+    x.fillStyle = getComputedStyle(probe).color;
+    return x.fillStyle;
+  };
+  const K = { W, H, c, x, BG: color('bg'), INK: color('ink'), MUTE: color('mute'),
+    SOFT: color('mute'), OR: color('hot'), AMB: color('sand'), TRK: color('line'),
+    TILE: color('card'), LINE: color('line'), DIM: color('mute') };
+  probe.remove();
   K.cf = s => `900 ${s}px ${CF}`; K.tf = (s, w = 500) => `${w} ${s}px ${TF}`; K.xf = s => `600 ${s}px ${XF}`;
   K.lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return .3; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
   K.on = h => K.lum(h) > .6 ? '#17120e' : '#ffffff';
+  K.light = K.lum(K.BG) > .5;
   K.tint = (c1, c2) => {
+    if (K.light) return [c1, c2].find(c => c && K.lum(c) < .42) || K.INK;
     const color = [c1, c2].find(c => c && K.lum(c) > .3) || K.MUTE;
     if (K.lum(color) >= .55 || !/^#[0-9a-f]{6}$/i.test(color)) return color;
     const lift = (.55 - K.lum(color)) / (1 - K.lum(color));
@@ -608,7 +622,7 @@ function shareKit() {
     const full = PW >= 360 && PH >= 500;
     if (full) {
       const wash = x.createLinearGradient(PX, PY, PX + PW, PY + PH);
-      wash.addColorStop(0, d.key); wash.addColorStop(1, K.BG);
+      wash.addColorStop(0, d.key); wash.addColorStop(1, '#141210');
       x.fillStyle = wash; x.fillRect(PX, PY, PW, PH);
       x.save(); x.globalAlpha = .20;
     } else K.wood(PX, PY, PW, PH);
@@ -624,7 +638,7 @@ function shareKit() {
     // the number or letters painted inside the lane
     if (o.logo) {
       if (full) {
-        x.fillStyle = '#091426bb';
+        x.fillStyle = '#141210bb';
         x.beginPath(); x.arc(mid, PY + kh / 2 - (o.img ? 10 * s : 0), kw * .48, 0, Math.PI * 2); x.fill();
       }
       const size = Math.min(kw - 24 * s, kh - 34 * s);
@@ -676,7 +690,7 @@ function shareSubject(K, o) {
       if (f.n && String(f.n).toLowerCase() !== String(SHARE_LONG[String(f.l).toUpperCase()] || f.l).toLowerCase()) K.txt(K.fit((x.font = K.tf(15), String(f.n)), tw - 32), tx + 16, y + hh - 13, K.tf(15), K.SOFT); });
     y += hh + 20 + Math.min(16, spare * .2); const rg = 74 + (sRows > 1 ? Math.min(14, spare * .25) : 0);
     const S = small.slice(0, sRows * 4), per = Math.min(4, Math.max(1, S.length)), sw = (CW - 22 * (per - 1)) / per;
-    S.forEach((f, i) => { const sx = X0 + (i % per) * (sw + 22), sy = y + Math.floor(i / per) * rg; x.fillStyle = K.TILE; x.fillRect(sx, sy - 3, sw, 2); x.font = K.cf(34); const v = String(f.v), vf = K.fitFont(v, 34, 20, sw * .62), vw = x.measureText(v).width; x.fillStyle = K.INK; x.textAlign = 'right'; x.fillText(v, sx + sw, sy + 28); x.textAlign = 'left';
+    S.forEach((f, i) => { const sx = X0 + (i % per) * (sw + 22), sy = y + Math.floor(i / per) * rg; x.fillStyle = K.LINE; x.fillRect(sx, sy - 3, sw, 2); x.font = K.cf(34); const v = String(f.v), vf = K.fitFont(v, 34, 20, sw * .62), vw = x.measureText(v).width; x.fillStyle = K.INK; x.textAlign = 'right'; x.fillText(v, sx + sw, sy + 28); x.textAlign = 'left';
       { const lab = String(f.l).toUpperCase(), room = sw - vw - 10, wd = z => { x.font = K.xf(z); return [...lab].reduce((a, ch) => a + x.measureText(ch).width + z * .15, 0); }; K.cap(f.l, sx, sy + 27, [16, 14.5, 13, 11.5, 10, 9].find(z => wd(z) <= room) || 9, K.INK, 'left', room); }
       if (f.q != null) { K.bar(sx, sy + 36, sw, f.q); bars = true; }
       if (f.n) K.txt(K.fit((x.font = K.tf(12.5), String(f.n)), sw), sx, sy + 57, K.tf(12.5), K.MUTE); });
@@ -701,7 +715,7 @@ async function gameImage(a) {
     if (FC[i]) K.face(FC[i], 68, top + RH / 2 + 1, 17, T.c1); K.txt(K.fit((x.font = K.tf(23, i === 0 ? 700 : 500), r.name), colx.min - nx - 70), nx, base, K.tf(23, i === 0 ? 700 : 500), K.INK);
     x.fillStyle = K.OR; x.globalAlpha = .3; x.fillRect(colx.pts - 76, top + 8, 84 * r.pts / mx, RH - 14); x.globalAlpha = 1;
     K.txt(String(r.min), colx.min, base, K.tf(21), K.MUTE, 'right'); K.txt(String(r.pts), colx.pts, base + 2, K.cf(32), i === 0 ? K.AMB : K.INK, 'right'); K.txt(String(r.reb), colx.reb, base, K.tf(23, 700), K.INK, 'right'); K.txt(String(r.ast), colx.ast, base, K.tf(23, 700), K.INK, 'right');
-    K.txt(`${r.fgm}-${r.fga}`, colx.fg, base, K.tf(21), K.SOFT, 'right'); K.txt(`${r.f3m}-${r.f3a}`, colx.f3, base, K.tf(21), K.SOFT, 'right'); K.txt(r.pm == null ? '–' : (r.pm > 0 ? '+' : '') + r.pm, colx.pm, base, K.tf(21, 700), r.pm > 0 ? '#63d08a' : r.pm < 0 ? '#ff7a6e' : K.MUTE, 'right'); });
+    K.txt(`${r.fgm}-${r.fga}`, colx.fg, base, K.tf(21), K.SOFT, 'right'); K.txt(`${r.f3m}-${r.f3a}`, colx.f3, base, K.tf(21), K.SOFT, 'right'); K.txt(r.pm == null ? '–' : (r.pm > 0 ? '+' : '') + r.pm, colx.pm, base, K.tf(21, 700), r.pm > 0 ? (K.light ? '#006641' : '#63d08a') : r.pm < 0 ? (K.light ? '#b02132' : '#ff7a6e') : K.MUTE, 'right'); });
   if (g.tot) { const ty = y + R.length * RH + 34, P = v => (v * 100).toFixed(1) + '%', items = [['FG', `${g.tot.fgm}-${g.tot.fga}`, g.tot.fga ? P(g.tot.fgm / g.tot.fga) : ''], ['3P', `${g.tot.f3m}-${g.tot.f3a}`, g.tot.f3a ? P(g.tot.f3m / g.tot.f3a) : ''], ['REB', String(g.tot.reb), g.otot ? `opp ${g.otot.reb}` : ''], ['AST', String(g.tot.ast), g.otot ? `opp ${g.otot.ast}` : ''], ['TOV', String(g.tot.tov), g.otot ? `opp ${g.otot.tov}` : '']]; let tx = 40; tx += K.cap('Team', tx, ty, 12, K.OR) + 26;
     for (const [l, v, n] of items) { if (tx > W - 150) break; tx += K.cap(l, tx, ty, 11.5, K.MUTE) + 9; x.font = K.tf(22, 700); x.fillStyle = K.INK; x.fillText(v, tx, ty + 1); tx += x.measureText(v).width + 8; if (n) { x.font = K.tf(16); x.fillStyle = K.MUTE; x.fillText(n, tx, ty); tx += x.measureText(n).width; } tx += 26; } }
   K.foot(''); return K.done();
@@ -715,7 +729,7 @@ async function whoCard(a) {
   let y = 100; K.cap(w.when || '', X0, y, 12.5, K.MUTE, 'left', CW);
   const T = nm.toUpperCase(), fs = K.fitFont(T, 68, 34, CW); x.font = K.cf(fs); x.fillStyle = K.INK; y += fs * .8 + 8; x.fillText(K.fit(T, CW), X0 - 2, y);
   // the rarity pill
-  { const s = String(w.badge || '').toUpperCase(), ps = K.fitFont(s, 36, 20, CW - 36), tw = x.measureText(s).width; y += 18; x.fillStyle = K.AMB; x.fillRect(X0, y, tw + 36, ps + 22); x.fillStyle = '#17120e'; x.font = K.cf(ps); x.fillText(s, X0 + 18, y + ps * .78 + 11); y += ps + 22; }
+  { const s = String(w.badge || '').toUpperCase(), ps = K.fitFont(s, 36, 20, CW - 36), tw = x.measureText(s).width; y += 18; x.fillStyle = K.AMB; x.fillRect(X0, y, tw + 36, ps + 22); x.fillStyle = K.on(K.AMB); x.font = K.cf(ps); x.fillText(s, X0 + 18, y + ps * .78 + 11); y += ps + 22; }
   x.font = K.tf(22); const hl = K.wrap(a.headline || '', CW, 3); y += 12; for (const l of hl) { y += 30; K.txt(l, X0, y, K.tf(22), K.SOFT); }
   // his line that night
   y += 22; x.fillStyle = K.TILE; x.fillRect(X0, y, CW, 62); x.fillStyle = K.OR; x.fillRect(X0, y, 4, 62); K.cap('His line', X0 + 18, y + 22, 11.5, K.MUTE); { const ls = K.fitFont(w.line || '', 24, 14, CW - 36, s => K.tf(s, 700)); K.txt(w.line || '', X0 + 18, y + 49, K.tf(ls, 700), K.INK); } y += 62;
@@ -767,7 +781,7 @@ async function cardAlt(a) {
     const R0 = du.rows.filter(r => r && r.a != null && r.b != null).slice(1), RW = SRV ? ['Games', 'PTS', 'REB', 'AST', 'FG%', '3P%', 'TS%'].map(l => R0.find(r => r.l === l)).filter(Boolean) : [], R = RW.length >= 5 ? RW : R0, top = PY + PS + 26, room = H - 58 - top, n = Math.max(1, Math.min(R.length, 7, Math.floor(room / 44))), RH = Math.min(52, room / n);
     R.slice(0, n).forEach((r, i) => { const y = top + i * RH, base = y + RH * .5 + 12, bw = 290, gap = 160; if (i % 2 === 0) { x.fillStyle = K.TILE; x.fillRect(40, y + 2, W - 80, RH - 4); }
       K.cap(r.l, W / 2, base - 7, 11.5, K.MUTE, 'center', gap * 2 - 24);
-      [[r.a, r.fa ?? 1, 0], [r.b, r.fb ?? 1, 1]].forEach(([v, f, s]) => { const win = r.w === s, len = Math.max(6, bw * Math.min(1, Math.max(0, f))), bx = s ? W / 2 + gap : W / 2 - gap - len; x.fillStyle = win ? K.OR : '#4a4038'; x.fillRect(bx, y + RH / 2 - 4, len, 8); K.txt(K.fit((x.font = K.cf(34), String(v)), 150), s ? W - 56 : 56, base + 1, K.cf(34), win ? K.AMB : K.SOFT, s ? 'right' : 'left'); }); });
+      [[r.a, r.fa ?? 1, 0], [r.b, r.fb ?? 1, 1]].forEach(([v, f, s]) => { const win = r.w === s, len = Math.max(6, bw * Math.min(1, Math.max(0, f))), bx = s ? W / 2 + gap : W / 2 - gap - len; x.fillStyle = win ? K.OR : K.TRK; x.fillRect(bx, y + RH / 2 - 4, len, 8); K.txt(K.fit((x.font = K.cf(34), String(v)), 150), s ? W - 56 : 56, base + 1, K.cf(34), win ? K.AMB : K.SOFT, s ? 'right' : 'left'); }); });
     K.foot(R.some(r => r.w === 0 || r.w === 1) ? 'Orange bar, better mark' : ''); return K.done(); }
   /* ----- numbers about a team or a subject that is not one current player */
   const subj = D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name || nm0 === `${t.city} ${t.name}` || nm0 === t.name) || (p0 ? D.T[p0.team] : null);
