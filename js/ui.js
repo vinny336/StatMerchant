@@ -801,7 +801,7 @@ async function cardAlt(a) {
     K.txt(K.fit((x.font = K.tf(24, i === 0 ? 700 : 500), String(cv(nv) ?? '')), nw - (tx - nx)), tx, base, K.tf(24, i === 0 ? 700 : 500), K.INK);
     if (bi >= 0) { if (bars) { x.fillStyle = K.OR; x.globalAlpha = .3; x.fillRect(bx - 168, top + 8, 178 * nums[i] / mx, RH - 15); x.globalAlpha = 1; } K.txt(K.fit((x.font = K.cf(i === 0 ? 36 : 32), String(cv(r[bi]) ?? '')), 180), bx, base + 3, K.cf(i === 0 ? 36 : 32), i === 0 ? K.AMB : K.INK, 'right'); }
     ex.forEach((j, k) => K.txt(K.fit((x.font = K.tf(21), String(cv(r[j]) ?? '')), ew[k] - 8), pos[j], base, K.tf(21), K.SOFT, 'right')); });
-  K.foot(R0.length > n ? `Top ${n} of ${R0.length}` : ''); return K.done();
+  K.foot(R0.length > n ? `Showing ${n} of ${R0.length}` : ''); return K.done();
 }
 // a past season of a current player: the team he played for that year and his age then, not today's
 async function shareOldSeason(p, a) { try { if (typeof loadHist === 'function') await loadHist(); } catch (e) { } return oldSeasonTeam(p, a); }
@@ -849,9 +849,31 @@ async function profileLink(kind, id) {
   return { url: fallback };
 }
 
+// Match the rendered result, so synonyms share a card without mixing filters.
+function previewKey(a) {
+  const table = a.blocks?.find(b => b.t === 'table');
+  return JSON.stringify([a.title, a.kicker, a.headline, table?.cols.map(c => c.l ?? c),
+    table?.rows.length, table?.rows.slice(0, 7).map(r => r.map(c => c?.v ?? c))]);
+}
+let previewIndex;
+function previewCatalog() {
+  return previewIndex ??= fetch('/share/catalog.json', { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw Error(); return r.json(); })
+    .then(rows => new Map(rows)).catch(() => { previewIndex = null; return new Map(); });
+}
+async function answerLink(answer, query) {
+  const q = encodeURIComponent(query);
+  const entry = (await previewCatalog()).get(previewKey(answer));
+  if (entry) {
+    const base = 'https://statmerchant.net/share/' + entry.path + '/';
+    return { url: base + '?v=' + entry.version + '&q=' + q, card: base + 'card.jpg?v=' + entry.version };
+  }
+  return { url: 'https://statmerchant.net/?q=' + q };
+}
+
 function shareAnswer(answer, query) {
   const link = query != null
-    ? { url: 'https://statmerchant.net/?q=' + encodeURIComponent(query) }
+    ? answerLink(answer, query)
     : profileLink('p', answer.playerId);
   openShare(answer.title, link, answer);
 }
@@ -913,6 +935,7 @@ function openShare(title, link, answer) {
     };
     share.hidden = !navigator.share;
     share.onclick = () => nativeShare({ title, url });
+    if (card && answer && url.includes('/share/')) note.textContent = 'Link preview includes this result in dark mode.';
     if (!card) note.textContent = answer && !url.includes('/#') ? 'The link opens this answer. Share the PNG to show these stats in the post.' : 'This link opens the profile with a general site preview.';
     return card;
   });
