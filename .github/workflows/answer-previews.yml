@@ -1,0 +1,46 @@
+name: Answer previews
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/share_previews.py
+      - .github/workflows/answer-previews.yml
+      - js/ui.js
+      - js/ask.js
+  workflow_run:
+    workflows: ["Refresh stats"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: answer-previews
+  cancel-in-progress: false
+jobs:
+  cards:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Render when the stats or preview code change
+        run: |
+          set -eu
+          stamp=$(python -c "import json; print(json.load(open('data/core.json'))['through'])")
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ] && [ "$(cat share/through.txt 2>/dev/null || true)" = "$stamp" ]; then exit 0; fi
+          python -m pip install pillow playwright
+          python tools/share_previews.py
+          echo "$stamp" > share/through.txt
+          git add share
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "stats-refresh"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Refresh answer previews"
+          git pull --rebase origin main
+          git push origin HEAD:main
