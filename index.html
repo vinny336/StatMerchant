@@ -972,6 +972,20 @@ body:has(.share-sheet[open]){overflow:hidden}
  .ph:has(#tfol) .fig span{min-height:2.35em}
  .dstrip small:last-child{max-width:3em}
 }
+
+.standings-heading{justify-content:space-between}
+#view>.w>section:has(>.standings-heading){margin-top:0!important}
+#view>.w>section#rk{margin-top:22px!important;scroll-margin-top:calc(var(--hh,0px) + 12px)}
+.standings-filters{display:flex;gap:8px;align-items:center;max-width:100%}
+#tm-division{border-radius:24px!important;min-height:42px;min-width:0;padding-inline:13px!important;cursor:pointer;font-size:16px!important}
+#tm-division:has(optgroup option:checked){background:var(--ink)!important;color:var(--bg)!important}
+#tm-division :is(option,optgroup){background:var(--bg);color:var(--ink)}
+@media(max-width:560px){
+ .standings-filters{width:100%;gap:6px}
+ #tm-c{flex:1}
+ #tm-c button{flex:1 0 auto;padding-inline:6px!important;min-height:38px}
+ #tm-division{padding-inline:7px!important;font-stretch:85%!important;flex:0 1 clamp(110px,34vw,132px)}
+}
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
 <nav aria-label="Main" id="nav"><a href="#home">Home</a><a href="#news">News</a><a href="#players">Players</a><a href="#teams">Teams</a><a href="#games">Games</a><a href="#playoffs">Playoffs</a><a href="#compare">Compare</a><a href="#awards">Awards</a><a href="#milestones">Milestones</a><a href="#records">Records</a><a href="#finder">Game finder</a><a href="#explore">Explore</a><a href="#glossary">Glossary</a><a href="#me" class="mel">My page<i id="me-n" hidden></i></a></nav></div></header>
