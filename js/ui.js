@@ -351,18 +351,35 @@ function suggest(q) {
   return out.slice(0, 8);
 }
 function mountAsk(el, big) {
-  el.innerHTML = `<form role="search" autocomplete="off"><input id="${el.id}-q" type="text" role="combobox" aria-expanded="false" aria-controls="${el.id}-l" aria-label="Ask for any NBA stat" placeholder="${big ? 'Try “Luka last 10 games”' : 'Ask for any stat'}" enterkeyhint="search"><button>${big ? 'Ask' : 'Ask'}</button></form><div class="dd" id="${el.id}-l" role="listbox" hidden></div>`;
+  el.innerHTML = `<form role="search" autocomplete="off"><input id="${el.id}-q" type="text" role="combobox" aria-expanded="false" aria-controls="${el.id}-l" aria-label="Ask for any NBA stat" placeholder="${big ? 'Try “Luka last 10 games”' : 'Ask for any stat'}" spellcheck="false" autocorrect="off" aria-autocomplete="list" enterkeyhint="search"><button>${big ? 'Ask' : 'Ask'}</button></form><div class="dd" id="${el.id}-l" role="listbox" hidden></div>`;
   const i = $('input', el), l = $('.dd', el); let items = [], on = -1, tk = 0, tm;
-  const close = () => { l.hidden = true; on = -1; i.setAttribute('aria-expanded', 'false'); };
-  const pick = it => { close(); if (it.h) { i.value = ''; go(it.h); } else runAsk(it.q); };
-  const draw = pv => { l.innerHTML = (pv ? `<button type="button" class="pv" role="option" data-i="-9"><b>${esc(pv.headline)}</b><span>${esc(pv.title)}${pv.kicker ? ', ' + esc(pv.kicker) : ''}. Press Enter for the full answer.</span></button>` : '') + items.map((x, n) => `<button type="button" role="option" data-i="${n}" style="--club:${x.team?.c1 || D.T[x.p?.team]?.c1 || 'transparent'}" class="${n === on ? 'on' : ''}">${x.p ? avatar(x.p) : x.legend ? legAv(x.legend, x.t) : x.team ? teamBadge(x.team) : ''}<span>${esc(x.t)}</span><small>${esc(x.s)}</small></button>`).join(''); const none = !pv && !items.length; l.hidden = none; i.setAttribute('aria-expanded', String(!none)); };
+  const fitList = () => {
+    const vv = window.visualViewport;
+    const space = (vv ? vv.height + vv.offsetTop : innerHeight) - el.getBoundingClientRect().bottom - 16;
+    l.style.setProperty('--room', Math.max(160, Math.floor(space)) + 'px');
+  };
+  const close = () => { clearTimeout(tm); ++tk; i.removeAttribute('aria-activedescendant'); l.hidden = true; on = -1; i.setAttribute('aria-expanded', 'false'); };
+  const pick = it => { close(); i.blur(); if (it.h) { i.value = ''; go(it.h); } else runAsk(it.q); };
+  const draw = pv => { l.innerHTML = (pv ? `<button type="button" class="pv" role="option" tabindex="-1" data-i="-9"><b>${esc(pv.headline)}</b><span>${esc(pv.title)}${pv.kicker ? ', ' + esc(pv.kicker) : ''}. <strong>Full answer &rarr;</strong></span></button>` : '') + items.map((x, n) => `<button type="button" role="option" tabindex="-1" id="${el.id}-opt-${n}" aria-selected="${n === on}" data-i="${n}" style="--club:${x.team?.c1 || D.T[x.p?.team]?.c1 || 'transparent'}" class="${n === on ? 'on' : ''}">${x.p ? avatar(x.p) : x.legend ? legAv(x.legend, x.t) : x.team ? teamBadge(x.team) : ''}<span>${esc(x.t)}</span><small>${esc(x.s)}</small></button>`).join(''); const none = !pv && !items.length; l.hidden = none; i.setAttribute('aria-expanded', String(!none));
+    if (!none) fitList();
+    const active = l.querySelector('.on');
+    if (active) {
+      i.setAttribute('aria-activedescendant', active.id);
+      if (active.offsetTop < l.scrollTop) l.scrollTop = active.offsetTop;
+      else if (active.offsetTop + active.offsetHeight > l.scrollTop + l.clientHeight)
+        l.scrollTop = active.offsetTop + active.offsetHeight - l.clientHeight;
+    } else { i.removeAttribute('aria-activedescendant'); l.scrollTop = 0; }
+  };
   let pv = null;
-  const upd = () => { const me = ++tk, q = i.value; items = suggest(q); on = -1; pv = null; draw(); clearTimeout(tm); if (q.trim().length > 2) tm = setTimeout(async () => { try { const a = await ask(q); if (me === tk && a.ok && !l.hidden || me === tk && a.ok && document.activeElement === i) { pv = a; draw(pv); } } catch { } }, 130); };
-  i.addEventListener('input', upd); i.addEventListener('focus', () => { if (D.players) upd(); });
+  const upd = () => { const me = ++tk, q = i.value; items = suggest(q); on = -1; pv = null; draw(); clearTimeout(tm); if (q.trim().length > 2) tm = setTimeout(async () => { try { const a = await ask(q); if (me === tk && a.ok && document.activeElement === i && on < 0) { pv = a; draw(pv); } } catch { } }, 130); };
+  i.addEventListener('input', upd); i.addEventListener('focus', () => { window.visualViewport?.addEventListener('resize', fitList); if (D.players) upd(); });
   i.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && items.length) { e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : -1) + items.length + (on < 0 && e.key === 'ArrowUp' ? 1 : 0)) % items.length; draw(pv); } });
-  $('form', el).addEventListener('submit', e => { e.preventDefault(); if (on >= 0) return pick(items[on]); if (i.value.trim()) { close(); clearTimeout(tm); tk++; i.blur(); runAsk(i.value.trim()); } });
+  $('form', el).addEventListener('submit', e => { e.preventDefault(); if (on >= 0) return pick(items[on]); if (i.value.trim()) { close(); i.blur(); runAsk(i.value.trim()); } });
   l.addEventListener('pointerdown', e => e.preventDefault()); l.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; +b.dataset.i === -9 ? pick({ q: i.value.trim() }) : pick(items[+b.dataset.i]); });
-  i.addEventListener('blur', () => setTimeout(close, 120));
+  i.addEventListener('blur', () => {
+    window.visualViewport?.removeEventListener('resize', fitList);
+    setTimeout(() => { if (document.activeElement !== i) close(); }, 120);
+  });
 }
 function runAsk(q) { Q = q; const r = store.get('recent', []).filter(x => x !== q); store.set('recent', [q, ...r].slice(0, 8)); if (location.hash === '#ask') route(); else go('#ask'); }
 document.addEventListener('click', e => { const a = e.target.closest('[data-q]'); if (a) { e.preventDefault(); runAsk(a.dataset.q); } const s = e.target.closest('a[data-set]'); if (s && s.dataset.set !== 'null') presets(s.getAttribute('href'), JSON.parse(s.dataset.set)); });
@@ -753,6 +770,7 @@ async function twinCard(a, b) {
     const bw = cw - 28; x.fillStyle = K.TRK; x.fillRect(cx + 14, y0 + 84, bw, 5); x.fillRect(cx + 14, y0 + 95, bw, 5); x.fillStyle = K.SOFT; x.fillRect(cx + 14, y0 + 84, bw * (va || 0) / mx, 5); x.fillStyle = K.AMB; x.fillRect(cx + 14, y0 + 95, bw * (vb || 0) / mx, 5); });
   K.foot(`${me.name} in white, ${tw.name} in amber`); return K.done();
 }
+const CARD_ROWS = 10;
 async function cardAlt(a) {
   if (a.who && a.who.line) return whoCard(a); { const tw = (a.blocks || []).find(b => b?.t === 'twin' && b.list?.length); if (tw) return twinCard(a, tw); }
   const F = a.figs || [], B = a.blocks || [], tb = B.find(b => b?.t === 'table' && b.rows?.length), cmp = B.find(b => b?.t === 'cmp' && b.ids?.length === 2);
@@ -788,18 +806,30 @@ async function cardAlt(a) {
   if (F.length) { const rest = String(a.title).includes(':') ? String(a.title).split(':').slice(1).join(':').trim() : '';
     shareSubject(K, { kicker: a.kicker, title: rest ? nm0 : a.title, sub: rest, head: a.headline, figs: F, panel: subj ? { c1: subj.c1, c2: subj.c2, ab: subj.ab, logo: await K.mark(subj), big: subj.ab, l1: `${subj.city} ${subj.name}` } : null }); return K.done(); }
   /* ----- a ranked or plain table */
-  K.bg(); K.head(a.kicker); let y = 74; { const T = String(a.title).toUpperCase(); let fs = K.fitFont(T, 68, 46, W - 80), tl = [T]; if (x.measureText(T).width > W - 80) { fs = 50; x.font = K.cf(fs); tl = K.wrap(T, W - 80, 2); } x.fillStyle = K.INK; for (const l of tl) { y += fs * .9; x.fillText(l, 38, y); } }
-  { x.font = K.tf(22); const hl = K.wrap(a.headline || '', W - 80, tb.rows.length > 5 ? 1 : 2); y += 6; for (const l of hl) { y += 30; K.txt(l, 40, y, K.tf(22), K.SOFT); } }
+  K.bg(); K.head(a.kicker); const compact = tb.rows.length > 7; let y = compact ? 65 : 74; { const T = String(a.title).toUpperCase(); let fs = K.fitFont(T, compact ? 56 : 68, compact ? 36 : 46, W - 80), tl = [T]; if (x.measureText(T).width > W - 80) { fs = compact ? 36 : 50; x.font = K.cf(fs); tl = K.wrap(T, W - 80, 2); } x.fillStyle = K.INK; for (const l of tl) { y += fs * .9; x.fillText(l, 38, y); } }
+  { x.font = K.tf(22); const hl = K.wrap(a.headline || '', W - 80, tb.rows.length > 5 ? 1 : 2); y += compact ? 0 : 6; for (const l of hl) { y += 30; K.txt(l, 40, y, K.tf(22), K.SOFT); } }
   const bot = H - 58, cols = tb.cols.map(h => String(h.l ?? h)), R0 = tb.rows, isRank = i => /^#?$/.test(cols[i]) || cols[i] === 'Rank', txt = i => R0.slice(0, 5).some(r => { const v = r[i]; return v && typeof v === 'object' ? (v.p || v.lg || (typeof v.v === 'string' && numOf(v) == null)) : (typeof v === 'string' && numOf(v) == null && !/^\d+-\d+$/.test(v)); });
   const ri = cols.findIndex((_, i) => isRank(i)), ni = cols.findIndex((_, i) => i !== ri && txt(i)), name = ni >= 0 ? ni : (ri === 0 ? 1 : 0); let bi = cols.findIndex((_, i) => i !== name && i !== ri && R0[0][i] && typeof R0[0][i] === 'object' && R0[0][i].b); if (bi < 0) bi = cols.findIndex((_, i) => i > name && i !== ri && numOf(R0[0][i]) != null); if (bi < 0) bi = cols.length - 1 === name ? -1 : cols.length - 1;
-  const lead = ri >= 0 ? ri : (name > 0 ? 0 : -1), longc = i => R0.slice(0, 6).some(r => String(cv(r[i]) ?? '').length > 16), rest = cols.map((_, i) => i).filter(i => i !== ri && i !== lead && i !== name && i !== bi && !longc(i)), after = rest.filter(i => i > name), ex = [...after.filter(i => i < bi).slice(-2), ...after.filter(i => i > bi)].slice(0, bi >= 0 ? 4 : 5), room = bot - y - 52, n = Math.max(1, Math.min(R0.length, 7, Math.floor(room / 44))), RH = Math.min(54, room / n), R = R0.slice(0, n);
+  const lead = ri >= 0 ? ri : (name > 0 ? 0 : -1), longc = i => R0.slice(0, 6).some(r => String(cv(r[i]) ?? '').length > 16), rest = cols.map((_, i) => i).filter(i => i !== ri && i !== lead && i !== name && i !== bi && !longc(i)), after = rest.filter(i => i > name), ex = [...after.filter(i => i < bi).slice(-2), ...after.filter(i => i > bi)].slice(0, bi >= 0 ? 4 : 5), room = bot - y - 52, n = Math.max(1, Math.min(R0.length, CARD_ROWS)), RH = Math.min(54, room / n), R = R0.slice(0, n);
   x.font = K.tf(21); const ew = ex.map(i => Math.max(84, cols[i].length * 11.5 + 26, ...R.map(r => x.measureText(String(cv(r[i]) ?? '')).width + 30))); let right = W - 56; const pos = {}; ex.slice().reverse().forEach((i, k) => { pos[i] = right; right -= ew[ex.length - 1 - k]; }); const bx = bi >= 0 ? right : null; if (bi >= 0) right -= 190; x.font = K.cf(30); const lw = lead < 0 ? 0 : Math.max(30, ...R.map(r => x.measureText(String(cv(r[lead]) ?? '')).width)), nx = lead < 0 ? 58 : 58 + lw + 22, nw = Math.max(160, right - nx - 20);
-  const FC = await Promise.all(R.map(r => { const v = r[name]; return K.shot(v && typeof v === 'object' ? (v.p?.id || v.lg) : null); })); const nums = bi >= 0 ? R.map(r => numOf(r[bi])) : [], bars = nums.length && nums.every(v => v != null && v >= 0), mx = bars ? Math.max(...nums) || 1 : 1; let ty = y + 36;
+  const subjects = R.map(r => {
+    const v = r[name], id = v?.p?.id || v?.lg || /^#p-([0-9]+)$/.exec(v?.h)?.[1];
+    const player = v?.p || D.P.get(+id);
+    const team = player ? D.T[player.team] : D.teams.find(t => t.name === cv(v) || t.city + ' ' + t.name === cv(v));
+    return { id, team };
+  });
+  const FC = await Promise.all(subjects.map(({id, team}) => id ? K.shot(id) : K.mark(team)));
+  const nums = bi >= 0 ? R.map(r => numOf(r[bi])) : [], bars = nums.length && nums.every(v => v != null && v >= 0), mx = bars ? Math.max(...nums) || 1 : 1; let ty = y + 36;
   if (lead >= 0 && lead !== ri) K.cap(cols[lead], 58, ty, 11.5, K.MUTE); K.cap(cols[name], nx, ty, 11.5, K.MUTE, 'left', nw); if (bi >= 0) K.cap(cols[bi], bx, ty, 11.5, K.MUTE, 'right', 180); ex.forEach((i, k) => K.cap(cols[i], pos[i], ty, 11.5, K.MUTE, 'right', ew[k] - 10)); x.fillStyle = K.OR; x.fillRect(40, ty + 10, W - 80, 3); ty += 14;
-  R.forEach((r, i) => { const top = ty + i * RH, base = top + RH / 2 + 9, nv = r[name], pp = nv && typeof nv === 'object' && nv.p, tm = pp ? D.T[pp.team] : D.teams.find(t => t.name === cv(nv) || `${t.city} ${t.name}` === cv(nv)); if (i % 2 === 0) { x.fillStyle = K.TILE; x.fillRect(40, top + 2, W - 80, RH - 3); }
-    if (lead >= 0) K.txt(String(cv(r[lead]) ?? ''), 58, base + 2, K.cf(lead === ri && i === 0 ? 32 : 28), i === 0 ? K.AMB : K.MUTE); let tx = nx; if (FC[i]) { K.face(FC[i], tx + 18, top + RH / 2, Math.min(19, RH / 2 - 3), tm?.c1); tx += 48; } else if (tm) { const cw = 56; x.fillStyle = tm.c1; K.rr(tx, top + RH / 2 - 13, cw, 26, 3); x.fill(); if (K.lum(tm.c1) < .12) { x.strokeStyle = K.LINE; x.lineWidth = 1.5; x.stroke(); } K.txt(tm.ab, tx + cw / 2, top + RH / 2 + 7, K.cf(19), K.on(tm.c1), 'center'); tx += cw + 12; } else if (FC.some(Boolean)) tx += 48;
+  R.forEach((r, i) => { const top = ty + i * RH, base = top + RH / 2 + 9, nv = r[name], tm = subjects[i].team; if (i % 2 === 0) { x.fillStyle = K.TILE; x.fillRect(40, top + 2, W - 80, RH - 3); }
+    if (lead >= 0) K.txt(String(cv(r[lead]) ?? ''), 58, base + 2, K.cf(lead === ri && i === 0 ? 32 : 28), i === 0 ? K.AMB : K.MUTE); let tx = nx;
+    if (FC[i] && !subjects[i].id) {
+      const size = Math.min(38, RH - 4);
+      x.drawImage(FC[i], tx + 19 - size / 2, top + (RH - size) / 2, size, size);
+      tx += 48;
+    } else if (FC[i]) { K.face(FC[i], tx + 18, top + RH / 2, Math.min(19, RH / 2 - 3), tm?.c1); tx += 48; } else if (tm) { const cw = 56; x.fillStyle = tm.c1; K.rr(tx, top + RH / 2 - 13, cw, 26, 3); x.fill(); if (K.lum(tm.c1) < .12) { x.strokeStyle = K.LINE; x.lineWidth = 1.5; x.stroke(); } K.txt(tm.ab, tx + cw / 2, top + RH / 2 + 7, K.cf(19), K.on(tm.c1), 'center'); tx += cw + 12; } else if (FC.some(Boolean)) tx += 48;
     K.txt(K.fit((x.font = K.tf(24, i === 0 ? 700 : 500), String(cv(nv) ?? '')), nw - (tx - nx)), tx, base, K.tf(24, i === 0 ? 700 : 500), K.INK);
-    if (bi >= 0) { if (bars) { x.fillStyle = K.OR; x.globalAlpha = .3; x.fillRect(bx - 168, top + 8, 178 * nums[i] / mx, RH - 15); x.globalAlpha = 1; } K.txt(K.fit((x.font = K.cf(i === 0 ? 36 : 32), String(cv(r[bi]) ?? '')), 180), bx, base + 3, K.cf(i === 0 ? 36 : 32), i === 0 ? K.AMB : K.INK, 'right'); }
+    if (bi >= 0) { if (bars) { x.fillStyle = K.OR; x.globalAlpha = .3; x.fillRect(bx - 168, top + 5, 178 * nums[i] / mx, RH - 10); x.globalAlpha = 1; } K.txt(K.fit((x.font = K.cf(i === 0 ? 36 : 32), String(cv(r[bi]) ?? '')), 180), bx, base + 3, K.cf(i === 0 ? 36 : 32), i === 0 ? K.AMB : K.INK, 'right'); }
     ex.forEach((j, k) => K.txt(K.fit((x.font = K.tf(21), String(cv(r[j]) ?? '')), ew[k] - 8), pos[j], base, K.tf(21), K.SOFT, 'right')); });
   K.foot(R0.length > n ? `Showing ${n} of ${R0.length}` : ''); return K.done();
 }
@@ -853,7 +883,7 @@ async function profileLink(kind, id) {
 function previewKey(a) {
   const table = a.blocks?.find(b => b.t === 'table');
   return JSON.stringify([a.title, a.kicker, a.headline, table?.cols.map(c => c.l ?? c),
-    table?.rows.length, table?.rows.slice(0, 7).map(r => r.map(c => c?.v ?? c))]);
+    table?.rows.length, table?.rows.slice(0, CARD_ROWS).map(r => r.map(c => c?.v ?? c))]);
 }
 let previewIndex;
 function previewCatalog() {
