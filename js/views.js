@@ -329,39 +329,45 @@ async function vPlayoffs(r, live) {
   <section><h2>Who is in, who is on the line, who is out</h2><div class="two" style="align-items:start">${race('West')}${race('East')}</div><p class="note">Margin is games ahead of the first team outside that group, or games behind 10th place for teams that are out.</p></section></div>`;
 }
 async function vTeams(r, live) {
-  const L = await loadLogs(); if (!live()) return; const o = V.teams, ks = ['net_rtg', 'adj_net_rtg', 'off_rtg', 'def_rtg', 'pace', 'efg_pct', 'tov_pct', 'orb_pct', 'ft_rate', 'opp_efg_pct', 'fg3_pct', 'sos'], T = D.teams.filter(t => !o.conf || t.conf === o.conf).sort((a, b) => o.conf ? a.seed - b.seed : b.w / (b.w + b.l) - a.w / (a.w + a.l)), dk = o.dk || 'pts', W = dvp(L, +o.days || 0);
+  const L = await loadLogs(); if (!live()) return; const o = V.teams, ks = ['net_rtg', 'adj_net_rtg', 'off_rtg', 'def_rtg', 'pace', 'efg_pct', 'tov_pct', 'orb_pct', 'ft_rate', 'opp_efg_pct', 'fg3_pct', 'sos'], T = D.teams.filter(t => o.div ? t.div === o.div : !o.conf || t.conf === o.conf).sort((a, b) => o.div || o.conf ? a.seed - b.seed : b.w / (b.w + b.l) - a.w / (a.w + a.l)), dk = o.dk || 'pts', W = dvp(L, +o.days || 0);
+  const divisions = ['East', 'West'].map(conf => {
+    const names = [...new Set(D.teams.filter(t => t.conf === conf).map(t => t.div))].sort();
+    return `<optgroup label="${conf}">${names.map(d => `<option value="${esc(d)}"${o.div === d ? ' selected' : ''}>${esc(d)}</option>`).join('')}</optgroup>`;
+  }).join('');
   // The stored GB is conference-relative. Use the leader of the displayed standings.
   const gamesBack = t => ((T[0].w - t.w + t.l - T[0].l) / 2) || '–';
   const rk = TK[o.rk] && D.teams[0].rk[o.rk] != null ? o.rk : 'net_rtg', RT = D.teams.filter(t => t[rk] != null).sort((a, b) => a.rk[rk] - b.rk[rk]), rb = RT[0][rk], rw = RT.at(-1)[rk], rankHTML = `<section id="rk"><div class="row"><h2 style="margin:0">Team rankings: ${esc(TK[rk].n.toLowerCase())}</h2><span class="sp"></span>${sel('tm-rk', 'Category', TEAM_KEYS.filter(x => D.teams[0].rk[x.k] != null).map(x => [x.k, x.n]), rk)}</div><div class="rkl" style="margin-top:12px">${RT.map(t => `<a href="#t-${t.ab.toLowerCase()}" class="${t.ab === o.hl ? 'on' : ''}"><span class="sd">${t.rk[rk]}</span>${teamBadge(t)}<span class="nm">${esc(t.name)}</span><span class="ms"><i style="width:${(12 + 88 * (rb === rw ? 1 : (t[rk] - rw) / (rb - rw))).toFixed(1)}%;background:${t.c1 === '#000000' ? 'var(--ink)' : t.c1}"></i></span><b>${tfmt(rk, t[rk])}</b></a>`).join('')}</div><p class="note">${TK[rk].good < 0 ? 'Lower is better here, so the lowest number ranks first. ' : ''}Longer bars are better. Pick another category above, or tap any stat on a team’s page to land here.</p></section>`;
-  view.innerHTML = `<div class="w"><section><div class="row"><h1 style="font-size:40px">Teams</h1><span class="sp"></span>${seg('tm-c', { '': 'League', East: 'East', West: 'West' }, o.conf)}</div><div style="margin-top:12px">${table(['#', 'Team', 'W-L', 'GB', 'L10', 'Streak', ...ks.map(k => ({ l: TK[k].l, tip: TK[k].n }))], T.map((t, i) => [i + 1, { v: `${t.city} ${t.name}`, h: '#t-' + t.ab.toLowerCase() }, `${t.w}-${t.l}`, gamesBack(t), t.l10, t.strk, ...ks.map(k => ({ v: tfmt(k, t[k]), q: tq(t, k) }))]), { csv: 'nba-teams', onsort: i => { if (i >= 6) { o.rk = ks[i - 6]; o.hl = ''; o.go = 1; vTeams(r, live); } } })}</div><p class="note">GB is games behind the ${o.conf || 'league'} leader. Ratings are points per 100 possessions. Adjusted net accounts for schedule. Red is better. Tap a column heading to rank every team in that category.</p></section>${rankHTML}
+  view.innerHTML = `<div class="w"><section><div class="row standings-heading"><h1 style="font-size:40px">Teams</h1>
+    <div class="standings-filters">${seg('tm-c', { '': 'League', East: 'East', West: 'West' }, o.div ? 'division' : o.conf || '')}
+      <select id="tm-division" aria-label="Standings by division"><option value="" disabled hidden${o.div ? '' : ' selected'}>Division</option>${divisions}</select>
+    </div></div><div style="margin-top:12px">${table(['#', 'Team', 'W-L', 'GB', 'L10', 'Streak', ...ks.map(k => ({ l: TK[k].l, tip: TK[k].n }))], T.map((t, i) => [i + 1, { v: `${t.city} ${t.name}`, h: '#t-' + t.ab.toLowerCase() }, `${t.w}-${t.l}`, gamesBack(t), t.l10, t.strk, ...ks.map(k => ({ v: tfmt(k, t[k]), q: tq(t, k) }))]), { csv: 'nba-teams', onsort: i => { if (i >= 6) { o.rk = ks[i - 6]; o.hl = ''; o.go = 1; vTeams(r, live); } } })}</div><p class="note">GB is games behind the ${o.div ? esc(o.div) + ' Division' : o.conf || 'league'} leader. Ratings are points per 100 possessions. Adjusted net accounts for schedule. Red is better. Tap a column heading to rank every team in that category.</p></section>${rankHTML}
   <section><div class="row"><h2 style="margin:0">The race</h2><span class="sp"></span>${seg('tm-rc', { East: 'East', West: 'West' }, o.rc || 'East')}</div><div style="margin-top:10px">${multiLine(D.teams.filter(t => t.conf === (o.rc || 'East')).sort((a, b) => a.seed - b.seed).slice(0, 8).map(t => { let d = 0; const R = teamRows(L, t.ab).filter(r => r.g.type !== 'P'), v = [0, ...R.map(r => d += r.pts > r.os ? 1 : -1)]; return { name: t.name, lab: `${t.ab} ${t.w}-${t.l}`, c: t.c1 === '#000000' ? 'var(--ink)' : t.c1, v, tip: ['Start\n', ...R.map((r, i) => `Game ${i + 1}, ${sd(r.g.date)}: ${r.pts > r.os ? 'won' : 'lost'} ${r.pts}-${r.os} ${r.home ? 'vs' : 'at'} ${r.opp}\nGames above .500: `)] }; }), v => sg(v, 0), ['Opening night', 'Now'])}</div><p class="note">Wins minus losses after each game for the conference’s top eight teams. Up is a win, down is a loss.</p></section>
   <section><h2>If the playoffs started today</h2><div class="two">${['East', 'West'].map(c => { const S = D.teams.filter(t => t.conf === c).sort((a, b) => a.seed - b.seed), tm = (t, alt) => t ? `<a href="#t-${t.ab.toLowerCase()}"><span class="sd">${t.seed}</span>${teamBadge(t)}<span>${esc(t.name)}</span><em>${t.w}-${t.l}</em></a>` : `<span class="alt">${alt}</span>`, m = (x, y, alt) => `<div class="mu">${tm(x)}${tm(y, alt)}</div>`; return `<div><h3>${c}</h3><small class="bl">First round</small><div class="bk">${m(S[0], null, '8th seed from the play-in')}${m(S[3], S[4])}${m(S[2], S[5])}${m(S[1], null, '7th seed from the play-in')}</div><small class="bl">Play-in</small><div class="bk">${m(S[6], S[7])}${m(S[8], S[9])}</div></div>`; }).join('')}</div><p class="note">By today’s standings. In the play-in, the winner of 7 against 8 takes the 7th seed; the loser hosts the winner of 9 against 10 for the 8th.</p></section>
   <section><h2>Offense against defense</h2>${teamMap()}<p class="note">Points scored and allowed per 100 possessions. Up is better defense, right is better offense. Grey lines are the league averages. Tap a team.</p></section>
   <section><h2>What each defense gives up, by position</h2><div class="row" style="margin-bottom:10px">${seg('tm-k', Object.fromEntries(DVK.map(k => [k, glab(k)])), dk)}${seg('tm-d', { 0: 'Season', 30: 'Last 30 days', 14: 'Last 14 days' }, o.days || 0)}</div>${table(['Team', ...[...'GFC'].flatMap(q => [POSN[q], 'Rank'])], D.teams.slice().sort((a, b) => W[b.ab].G[dk] - W[a.ab].G[dk]).map(t => [{ v: t.name, h: '#t-' + t.ab.toLowerCase() }, ...[...'GFC'].flatMap(q => { const k = W.rank(t.ab, q, dk); return [{ v: f1(W[t.ab][q][dk]), q: 100 - (k - 1) / 29 * 98 - 1 }, k]; })]))}<p class="note">${esc(gname(dk))} per game by all opposing players at the position. Rank 1 and red mean the most allowed, the softest matchup.</p></section></div>`;
   onSeg('tm-rc', v => { o.rc = v; vTeams(r, live); });
   onCh('tm-rk', v => { o.rk = v; o.go = 1; vTeams(r, live); }); if (o.go) { o.go = 0; setTimeout(() => $('#rk')?.scrollIntoView({ block: 'start' }), 60); }
-  onSeg('tm-c', v => { o.conf = v; vTeams(r, live); }); onSeg('tm-k', v => { o.dk = v; vTeams(r, live); }); onSeg('tm-d', v => { o.days = v; vTeams(r, live); });
+  const standings = async (conf, div, target) => {
+    o.conf = conf; o.div = div;
+    await vTeams(r, live);
+    if (live()) $(target)?.focus({ preventScroll: true });
+  };
+  onCh('tm-division', div => standings('', div, '#tm-division'));
+  onSeg('tm-c', v => standings(v, '', '#tm-c [aria-pressed=true]')); onSeg('tm-k', v => { o.dk = v; vTeams(r, live); }); onSeg('tm-d', v => { o.days = v; vTeams(r, live); });
 }
 const TRAD = [['Offense', 'off_rtg'], ['Shooting', 'efg_pct'], ['Ball care', 'tov_pct'], ['Rebounding', 'orb_pct'], ['Shot defense', 'opp_efg_pct'], ['Defense', 'def_rtg']];
 async function vTeam([ab], live) {
   const t = D.T[(ab || '').toUpperCase()]; if (!t) return vTeams([], live); const [L] = await Promise.all([loadLogs(), loadExtras()]); if (!live()) return; const R = teamRows(L, t.ab), A = agg(R), W = dvp(L), start = nowDate(), upcoming = D.schedule.filter(g => g.hs == null && g.date >= start).sort((x, y) => x.date.localeCompare(y.date)), rem = ab => upcoming.filter(g => g.h === ab || g.a === ab), up = rem(t.ab), ros = D.players.filter(p => p.team === t.ab).sort((a, b) => b.min / b.gp - a.min / a.gp), I = D.injuries.filter(i => i[2] === t.ab), rk = ['off_rtg', 'def_rtg', 'pace', 'efg_pct', 'tov_pct', 'orb_pct', 'ft_rate', 'opp_efg_pct', 'opp_tov_pct', 'opp_orb_pct', 'fg3a', 'fg3_pct', 'paint', 'fb', 'opaint', 'zone', 'sos'], n = V.lun || 5;
+  const sections = [
+    ['stats', 'Stats'], ['schedule', 'Schedule'], ['results', 'Results'], ['rank', 'Rankings'],
+    ['injuries', 'Injuries'], ['leaders', 'Team leaders'], ['lineups', 'Lineups'],
+    ['shots', 'Shot maps'], ['scoring', 'Scoring'], ['defense', 'By position'], ['ratings', 'Net rating']
+  ];
   view.innerHTML = `<div class="ph" style="--c1:${t.c1};--c2:${t.c2};color:${inkOn(t.c1)}"><span class="wm t" data-club="${t.ab}" aria-hidden="true">${teamLogo(t, 360, t.c1)}</span><div class="w"><div class="row">${teamLogo(t, 56, t.c1)}<h1>${esc(t.city + ' ' + t.name)}</h1><button class="btn sp" id="tfol" aria-pressed="${store.get('teams', []).includes(t.ab)}">${store.get('teams', []).includes(t.ab) ? 'Following' : 'Follow team'}</button><button class="btn" data-plink="t:${t.ab}" data-tip="A link that shows the team’s numbers when you text or post it">Share link</button></div><div class="sub">${ord(t.seed)} in the ${t.conf}, ${esc(t.div)} division. Home ${t.home}, road ${t.road}, last 10 ${t.l10}, streak ${t.strk}.</div><div class="sub" style="margin-top:8px">${formDots(t.ab, 15, 1)}</div>${figs([{ l: 'Record', v: `${t.w}-${t.l}`, n: '' }, ...['net_rtg', 'off_rtg', 'def_rtg', 'pace', 'ts_pct'].map(k => ({ l: TK[k].n, v: tfmt(k, t[k]), n: ord(t.rk[k]), h: '#teams', set: { rk: k, hl: t.ab }, tip: 'See all 30 teams ranked' }))])}</div></div>
   <div class="w team-hub">
     <div class="team-switch" role="group" aria-label="Team sections">
-      <button type="button" data-panel="stats" aria-pressed="true">Stats</button>
-      <button type="button" data-panel="schedule" aria-pressed="false">Schedule</button>
-      <select aria-label="More team sections">
-        <option value="" disabled selected>More</option>
-        <option value="results">Results</option>
-        <option value="rank">Rankings</option>
-        <option value="injuries">Injuries</option>
-        <option value="leaders">Team leaders</option>
-        <option value="scoring">Scoring</option>
-        <option value="lineups">Lineups</option>
-        <option value="shots">Shot maps</option>
-        <option value="defense">By position</option>
-        <option value="ratings">Net rating</option>
-      </select>
+      ${sections.slice(0, -2).map(([key, label]) => `<button type="button" data-panel="${key}" aria-pressed="${key === 'stats'}">${label}</button>`).join('')}
+      <label class="team-more">More<select aria-label="More team sections"><option value="" disabled hidden selected>More</option></select></label>
     </div>
     <section data-team-view="stats"><h2>Player stats</h2>${table(['Player', 'GP', 'MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', '3PM', 'FG%', '3P%', 'TS%', 'USG%', 'NET', 'RAPM'], ros.map(p => [{ v: p.name, p }, p.gp, f1(p.min / p.gp), ...['pts', 'reb', 'ast', 'stl', 'blk', 'fg3m', 'fgp', 'fg3p', 'ts', 'usg', 'nrtg', 'rapm'].map(k => ({ v: fmt(k, val(p, k)), q: isReg(p) ? pct(p, k) : null }))]))}<p class="note">Shading is league percentile, regulars only. Traded players show their full-season numbers.</p></section>
     <section data-team-view="schedule" hidden><h2>Schedule</h2>
@@ -385,16 +391,42 @@ async function vTeam([ab], live) {
     <section data-team-view="ratings" hidden><h2>Net rating by game</h2>${(() => { const G = R.filter(x => x.g.type !== 'P' && gnet(x)); if (!G.length) return ''; const best = G.slice().sort((a, b) => gnet(b).n - gnet(a).n)[0], worst = G.slice().sort((a, b) => gnet(a).n - gnet(b).n)[0], l10 = G.slice(-10), tile = (l, v, n) => `<a><small>${l}</small><b>${v}</b>${n ? `<span>${n}</span>` : ''}</a>`; return `<div class="hi" style="margin-bottom:14px">${tile('Season', sg(netOf(G)), `${G.length} games`)}${tile('Last 10', sg(netOf(l10)), '')}${tile('Best game', sg(gnet(best).n), `${best.home ? 'vs' : 'at'} ${best.opp}, ${sd(best.g.date)}`)}${tile('Worst game', sg(gnet(worst).n), `${worst.home ? 'vs' : 'at'} ${worst.opp}, ${sd(worst.g.date)}`)}</div>${netBars(G)}<p class="note">Points scored minus points allowed per 100 possessions in each game, oldest on the left. Possessions are estimated from the box score.</p>${table(['Date', 'Game', 'Score', { l: 'ORTG', tip: 'Offensive rating\nPoints scored per 100 possessions' }, { l: 'DRTG', tip: 'Defensive rating\nPoints allowed per 100 possessions' }, { l: 'NET', tip: 'Net rating\nOffensive rating minus defensive rating' }, { l: 'PACE', tip: 'Possessions in the game' }], G.slice().reverse().map(x => { const n = gnet(x); return [sd(x.g.date), { v: `${x.win ? 'W' : 'L'} ${x.home ? 'vs' : 'at'} ${x.opp}`, h: '#g-' + x.g.id }, { v: `${x.ts}-${x.os}`, s: x.ts - x.os }, { v: f1(n.o), q: clamp(50 + (n.o - 115) * 2.2, 2, 98) }, { v: f1(n.d), q: clamp(50 - (n.d - 115) * 2.2, 2, 98) }, { v: sg(n.n), b: 1, q: clamp(50 + n.n * 1.6, 2, 98) }, f1(n.poss)]; }), { csv: `${t.ab.toLowerCase()}-net-rating` })}`; })()}</section>
   </div>`;
   const bar = $('.team-switch'), more = $('select', bar);
+  const buttons = $$('button', bar);
+  let current = 'stats', visible = 0;
+  function markSection() {
+    buttons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.panel === current)));
+    const extra = sections.slice(visible).find(([key]) => key === current);
+    more.value = extra ? current : '';
+    more.parentElement.classList.toggle('chosen', !!extra);
+    more.setAttribute('aria-label', extra ? 'More team sections, ' + extra[1] : 'More team sections');
+  }
+  function fitSections() {
+    // Measure the actual labels, reserving space for More on every screen.
+    buttons.forEach(btn => btn.hidden = false);
+    let count = buttons.length;
+    while (count > 2 && bar.scrollWidth > bar.clientWidth) buttons[--count].hidden = true;
+    if (visible === count) return;
+    visible = count;
+    more.length = 1;
+    for (const [key, label] of sections.slice(count)) more.add(new Option(label, key));
+    markSection();
+  }
+  fitSections();
+  const observer = new ResizeObserver(() => {
+    if (!bar.isConnected) return observer.disconnect();
+    fitSections();
+  });
+  observer.observe(bar);
+  document.fonts.ready.then(() => { if (bar.isConnected) fitSections(); });
   function showPanel(key) {
     const sticky = parseFloat(getComputedStyle(bar).top) || 0;
     const scrolled = bar.parentElement.getBoundingClientRect().top < sticky;
     $$('[data-team-view]').forEach(panel => { panel.hidden = panel.dataset.teamView !== key; });
-    $$('button', bar).forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.panel === key)));
-    more.value = key === 'stats' || key === 'schedule' ? '' : key;
-    more.classList.toggle('chosen', !!more.value);
+    current = key;
+    markSection();
     if (scrolled) window.scrollBy(0, bar.parentElement.getBoundingClientRect().top - sticky);
   }
-  $$('button', bar).forEach(btn => btn.onclick = () => showPanel(btn.dataset.panel));
+  buttons.forEach(btn => btn.onclick = () => showPanel(btn.dataset.panel));
   more.onchange = () => showPanel(more.value);
   const lu = () => $('#lu').innerHTML = block(lineupTable(D.ex.lineups.filter(l => l[0] === t.ab && l[1] === +(V.lun || 5)))) + '<p class="note">Most-used groups, points per 100 possessions.</p>'; lu(); $('#tm-l').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { V.lun = +b.dataset.v; $$('#tm-l button').forEach(x => x.setAttribute('aria-pressed', x === b)); lu(); } });
   $('#tfol').onclick = e => { let s = store.get('teams', []); const on = s.includes(t.ab); s = on ? s.filter(x => x !== t.ab) : [...s, t.ab]; store.set('teams', s); e.target.textContent = on ? 'Follow team' : 'Following'; e.target.setAttribute('aria-pressed', !on); };

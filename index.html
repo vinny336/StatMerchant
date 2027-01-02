@@ -924,16 +924,21 @@ body:has(.share-sheet[open]){overflow:hidden}
 
 
 /* Team navigation stays within reach when reviewing a long roster or schedule. */
-.team-switch{position:sticky;top:var(--hh,0px);z-index:10;display:flex;gap:6px;align-items:center;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-.team-switch button,.team-switch select{border:1px solid var(--line)!important;background:var(--fld)!important;color:var(--ink)!important;border-radius:24px!important;min-height:42px;cursor:pointer;font:650 16px/1.2 Barlow,sans-serif!important;padding:0 18px!important}
-.team-switch select{min-width:0;max-width:200px;appearance:auto}
-.team-switch button[aria-pressed=true],.team-switch select.chosen{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.team-switch{position:sticky;top:var(--hh,0px);z-index:10;display:flex;gap:8px;align-items:center;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.team-switch button,.team-more{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:0 clamp(5px,calc(1.2vw - 1px),13px)!important;white-space:nowrap;border:1px solid var(--line)!important;border-radius:24px!important;background:var(--fld)!important;color:var(--ink)!important;font:650 clamp(14px,calc(12px + .45vw),16px)/1.2 Barlow,sans-serif!important;cursor:pointer}
+.team-switch button[aria-pressed=true],.team-more.chosen{background:var(--ink)!important;color:var(--bg)!important;border-color:var(--ink)!important}
+.team-more{position:relative;margin:0}
+.team-more::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.team-more select{position:absolute;inset:0;width:100%!important;height:100%;min-width:0;opacity:0;cursor:pointer;font-size:16px!important}
+.team-switch button:hover,.team-more:hover{border-color:var(--sand)!important}
+.team-switch button:focus-visible,.team-more:focus-within{outline:2px solid var(--hot)!important;outline-offset:2px}
 .team-switch option{background:var(--bg);color:var(--ink)}
 #view>.team-hub>section{margin-top:0!important;border-top:0!important;padding-top:18px!important}
 .team-hub [hidden]{display:none!important}
 .team-hub .pr{max-width:780px}
 .more-games summary{cursor:pointer;padding:14px 0;font-weight:650}
-.ph:has(#tfol) .figs{grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:start}
+.ph:has(#tfol) .figs{grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:stretch!important}
+.ph:has(#tfol) .figs .fig{height:auto!important}
 @media(max-width:900px){
  .ph:has(#tfol) .figs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
@@ -942,10 +947,8 @@ body:has(.share-sheet[open]){overflow:hidden}
  .scroll thead th.name{z-index:4}
 }
 @media(max-width:640px){
- .team-switch{top:0;padding:9px 0}
- .team-switch button,.team-switch select{padding-inline:12px!important}
- .team-switch select{flex:1}
- .team-switch select.chosen{padding-inline:8px!important;font-stretch:82%!important}
+ .team-switch{top:0;padding:9px 0;gap:5px}
+ .team-switch button,.team-more{gap:6px;min-height:44px}
  .ph:has(#tfol) .fig span{display:block;min-height:1.3em}
  .dstrip button{min-width:0;padding-inline:0!important}
  .dstrip small:last-child{white-space:normal!important;text-align:center;line-height:1.1}
@@ -966,9 +969,22 @@ body:has(.share-sheet[open]){overflow:hidden}
  .game-controls .btn{padding-inline:10px!important;min-height:40px}
 }
 @media(max-width:380px){
- .team-switch button{padding-inline:8px!important}
  .ph:has(#tfol) .fig span{min-height:2.35em}
  .dstrip small:last-child{max-width:3em}
+}
+
+.standings-heading{justify-content:space-between}
+#view>.w>section:has(>.standings-heading){margin-top:0!important}
+#view>.w>section#rk{margin-top:22px!important;scroll-margin-top:calc(var(--hh,0px) + 12px)}
+.standings-filters{display:flex;gap:8px;align-items:center;max-width:100%}
+#tm-division{border-radius:24px!important;min-height:42px;min-width:0;padding-inline:13px!important;cursor:pointer;font-size:16px!important}
+#tm-division:has(optgroup option:checked){background:var(--ink)!important;color:var(--bg)!important}
+#tm-division :is(option,optgroup){background:var(--bg);color:var(--ink)}
+@media(max-width:560px){
+ .standings-filters{width:100%;gap:6px}
+ #tm-c{flex:1}
+ #tm-c button{flex:1 0 auto;padding-inline:6px!important;min-height:38px}
+ #tm-division{padding-inline:7px!important;font-stretch:85%!important;flex:0 1 clamp(110px,34vw,132px)}
 }
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
@@ -976,7 +992,7 @@ body:has(.share-sheet[open]){overflow:hidden}
 <noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:18px/1.5 sans-serif"><h1>Stat Merchant</h1><p>Stat Merchant (statmerchant.net) is a free, searchable NBA stat database. Ask for any NBA stat in plain English and get player game logs, percentiles, hit rates, shot charts, team rankings and all-time records back to 1949-50. Stats update every day. The site needs JavaScript turned on.</p></div></noscript><main id="view"><div class="hero"><div class="w"><div><p class="eyb">Stat Merchant</p><h1>Ask for any NBA stat</h1><p id="boot">Loading this season’s numbers…</p></div><div></div></div></div></main>
 <button id="totop" aria-label="Back to top" data-tip="Back to top">↑</button><footer><div class="w"><p style="margin:0 0 10px"><a href="/players/">All players A to Z</a> &nbsp;·&nbsp; <a href="/teams/">All 30 teams</a></p><p class="fbr"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span><em>Every stat, in stock.</em></p><p id="asof"></p><p>Data: <a href="https://github.com/sportsdataverse/hoopR-nba-stats-data">sportsdataverse hoopR</a> (CC BY 4.0), compiled from NBA.com and ESPN box scores, play-by-play, tracking and injury reports. Seasons before 1996-97 come from Basketball-Reference data in two public collections: season totals from <a href="https://github.com/sumitrodatta/bball-reference-datasets">Sumitro Datta’s datasets</a>, and playoffs and big games from the box scores in <a href="https://github.com/royan963/nba-site-remade">royan963’s NBA history project</a>. Not affiliated with the NBA.</p></div></footer>
 <div id="tip" hidden></div>
-<script src="js/core.js?v=1798883019"></script><script src="js/ask.js?v=1798883019"></script><script src="js/ui.js?v=1798883019"></script><script src="js/views.js?v=teamhub1"></script>
+<script src="js/core.js?v=1798883019"></script><script src="js/ask.js?v=1798883019"></script><script src="js/ui.js?v=1798883019"></script><script src="js/views.js?v=teamtabs2"></script>
 <script>(function k(){if(typeof D==='undefined'||!D.schedule||!D.T){return setTimeout(k,300)}window.SMtick=function(){var o=document.querySelector('.tick');if(o)o.remove();k()};if(document.querySelector('.tick'))return;var LV=function(g){return g.live&&g.live.state==='in'},ds=D.schedule.filter(function(g){return g.hs!=null||LV(g)}).map(function(g){return g.date}).sort(),d=ds[ds.length-1]||D.through,G=D.schedule.filter(function(g){return g.date===d&&(g.hs!=null||LV(g))});var B=function(ab){var t=D.T[ab];if(!t)return ab+' ';if(typeof teamBadge==='function')return teamBadge(t);var c=t.c1||'#888';return '<span class="tb" style="background:'+c+';color:'+(typeof inkOn==='function'?inkOn(c):'#fff')+'">'+ab+'</span>'};var h=G.map(function(g){var L=LV(g),hs=L?g.live.hs:g.hs,as=L?g.live.as:g.as,w=hs>=as;return '<a tabindex="-1" href="#g-'+g.id+'">'+(L?'<em class="lvt">'+String(g.live.detail).replace(/[<>&"]/g,'')+'</em>':'')+B(w?g.h:g.a)+'<i class="tw">'+Math.max(hs,as)+'</i><b>/</b>'+B(w?g.a:g.h)+'<i>'+Math.min(hs,as)+'</i></a>'}).join('');var t=document.createElement('div');t.className='tick';t.setAttribute('aria-hidden','true');var sp=function(){var dv=t.firstChild,wd=dv?dv.scrollWidth/2:0;if(wd>0)dv.style.animationDuration=Math.max(18,wd/70).toFixed(1)+'s'},fill=function(x,n){var rep=Math.max(1,Math.ceil(14/Math.max(1,n))),one='';for(var i=0;i<rep;i++)one+=x;t.innerHTML='<div>'+one+one+'</div>';sp()};var hd=document.querySelector('header');if(hd){hd.after(t);fill(h,G.length);setTimeout(sp,1500);addEventListener('resize',sp);fetch('refresh/moves.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[]}).then(function(M){var now=Date.now(),N=(M||[]).filter(function(m){var d=Date.parse(m[4]||(String(m[3]).match(/reported (.+)$/)||[])[1]||'');return d&&now-d<8*864e5&&now-d>-2*864e5&&D.T[m[2]]});if(!N.length)return;var x=N.map(function(m){var nm=String(m[3]).split(',')[0].replace(/[<>&"]/g,''),on=D.P&&D.P.has&&D.P.has(m[0]);return '<a tabindex="-1" class="nw" href="'+(on?'#p-'+m[0]:'#t-'+String(m[2]).toLowerCase())+'"><em>Trade</em>'+B(m[2])+(on?avatar(D.P.get(m[0])):'')+'<i class="tw">'+nm+'</i><b>from</b><i>'+(D.T[m[1]]?D.T[m[1]].name:m[1])+'</i></a>'}).join('');fill(x+h,N.length+G.length);setTimeout(sp,1500)}).catch(function(){})}})()</script><script>(function(){
 var OS=matchMedia('(prefers-reduced-motion:reduce)').matches,pref=null;try{pref=localStorage.getItem('sm-motion')}catch(e){}
 var RM=pref==='off';document.documentElement.classList.toggle('nomo',RM);
