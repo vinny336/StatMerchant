@@ -557,7 +557,7 @@ const shareFonts = () => shareFontsP ||= Promise.all([['SM Cond', 'ar-c900', 900
 function shareKit() {
   const W = 1200, H = 675, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
   const CF = '"SM Cond", "Barlow Condensed", Barlow, system-ui, sans-serif', XF = '"SM Wide", Barlow, system-ui, sans-serif', TF = '"SM Text", Barlow, system-ui, sans-serif';
-  const K = { W, H, c, x, BG: '#0e0d0c', INK: '#ffffff', MUTE: '#b3a898', SOFT: '#d9cfc0', OR: '#e8641b', AMB: '#ffb21a', TRK: '#2a241d', TILE: '#181512', LINE: '#3a342c', DIM: '#8c8377' };
+  const K = { W, H, c, x, BG: '#091426', INK: '#ffffff', MUTE: '#b4c4da', SOFT: '#d5e0ee', OR: '#ff7938', AMB: '#ffc15a', TRK: '#32435b', TILE: '#15253d', LINE: '#384962', DIM: '#92a6bf' };
   K.cf = s => `900 ${s}px ${CF}`; K.tf = (s, w = 500) => `${w} ${s}px ${TF}`; K.xf = s => `600 ${s}px ${XF}`;
   K.lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return .3; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
   K.on = h => K.lum(h) > .6 ? '#17120e' : '#ffffff';
@@ -594,7 +594,7 @@ function shareKit() {
     K.logo(38, 24, 40); x.font = K.cf(30); x.textAlign = 'left'; x.fillStyle = K.INK; x.fillText('STAT', 86, 56); const w = x.measureText('STAT').width; x.fillStyle = K.OR; x.fillText('MERCHANT', 86 + w, 56);
     const lw = 86 + w + x.measureText('MERCHANT').width; if (kicker) { const room = right - lw - 36, wd = (t, z) => { x.font = K.xf(z); return [...String(t).toUpperCase()].reduce((n, ch) => n + x.measureText(ch).width + z * .15, 0); }; let k = String(kicker), z = 12.5; if (wd(k, z) > room) k = k.replace(/,? regular season\b/i, ''); if (wd(k, 10) > room) k = k.replace(/, \d+ games? .+ missed$/i, ''); while (z > 10 && wd(k, z) > room) z -= .5; K.cap(k, right, 51, z, K.MUTE, 'right', room); }
   };
-  K.foot = (left, right = W - 40) => { const w = K.cap('statmerchant.net', right, H - 27, 12.5, K.INK, 'right'); if (left) K.cap(left, 40, H - 27, 12.5, K.MUTE, 'left', right - w - 80); };
+  K.foot = (left, right = W - 40) => { const w = K.cap('statmerchant.net', right, H - 27, 14, K.INK, 'right'); if (left) K.cap(left, 40, H - 27, 12.5, K.MUTE, 'left', right - w - 80); };
   K.bar = (px, py, w, q, col = K.OR, h = 6) => { x.fillStyle = K.TRK; x.fillRect(px, py, w, h); if (q != null) { x.fillStyle = col; x.fillRect(px, py, Math.max(4, w * Math.min(100, Math.max(0, q)) / 100), h); } };
   K.wood = (px, py, w, h) => { x.fillStyle = '#d8a160'; x.fillRect(px, py, w, h); x.fillStyle = 'rgba(94,52,12,.16)'; for (let i = px + 38; i < px + w; i += 78) x.fillRect(i, py, 2, h); };
   K.duo = (c1, c2) => { c1 = c1 || '#e8641b'; c2 = c2 || '#17120e'; const num = [c2, '#17120e', '#ffffff'].find(h => Math.abs(K.lum(h) - K.lum(c1)) > .22) || '#17120e'; return { key: c1, num, stroke: K.lum(num) > .8 ? '#17120e' : '#ffffff', band: [c2, c1].find(h => K.lum(h) < .32) || '#17120e' }; };
@@ -604,19 +604,34 @@ function shareKit() {
   K.court = (PX, PY, PW, PH, o) => {
     // real half-court proportions, baseline at the top: lane 16 ft wide and 19 ft deep, free-throw circle 6 ft, three-point arc 23.75 ft from the hoop
     const d = K.duo(o.c1, o.c2), s = PW / 390, ft = 11.5 * s * (o.img ? 1 : 1.3), mid = PX + PW / 2, kw = 16 * ft, kh = 19 * ft, FH = o.l1 ? (o.l2 ? 84 : 62) : 0, floor = PY + PH - FH;
-    x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip(); K.wood(PX, PY, PW, PH);
+    x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip();
+    const full = PW >= 360 && PH >= 500;
+    if (full) {
+      const wash = x.createLinearGradient(PX, PY, PX + PW, PY + PH);
+      wash.addColorStop(0, d.key); wash.addColorStop(1, K.BG);
+      x.fillStyle = wash; x.fillRect(PX, PY, PW, PH);
+      x.save(); x.globalAlpha = .20;
+    } else K.wood(PX, PY, PW, PH);
     // Low-contrast marks need the team's darker secondary color for contrast.
     x.fillStyle = o.logo && ['HOU', 'MIA', 'MEM'].includes(o.ab) ? o.c2 : d.key; x.fillRect(mid - kw / 2, PY, kw, kh); x.strokeStyle = '#fff'; x.lineWidth = Math.max(2.5, 5 * s); x.lineJoin = 'miter';
     x.beginPath(); x.moveTo(mid - kw / 2, PY); x.lineTo(mid - kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY + kh); x.lineTo(mid + kw / 2, PY); x.stroke();
     x.beginPath(); x.arc(mid, PY + kh, 6 * ft, 0, Math.PI); x.stroke();
     { const R = 23.75 * ft, hy = PY + 5.25 * ft, cx = 22 * ft, a = Math.acos(Math.min(1, cx / R)); x.beginPath(); x.moveTo(mid + cx, PY); x.lineTo(mid + cx, hy + R * Math.sin(a)); x.arc(mid, hy, R, a, Math.PI - a); x.lineTo(mid - cx, PY); x.stroke(); }
+    if (full) {
+      x.restore();
+      x.fillStyle = o.c2 || K.OR; x.fillRect(PX, PY, 6, PH);
+    }
     // the number or letters painted inside the lane
     if (o.logo) {
+      if (full) {
+        x.fillStyle = '#091426bb';
+        x.beginPath(); x.arc(mid, PY + kh / 2 - (o.img ? 10 * s : 0), kw * .48, 0, Math.PI * 2); x.fill();
+      }
       const size = Math.min(kw - 24 * s, kh - 34 * s);
       const scale = size / Math.max(o.logo.naturalWidth, o.logo.naturalHeight);
       const w = o.logo.naturalWidth * scale, h = o.logo.naturalHeight * scale;
       x.save();
-      x.shadowColor = 'rgba(0,0,0,.32)'; x.shadowBlur = 9 * s; x.shadowOffsetY = 3 * s;
+      x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 12 * s; x.shadowOffsetY = 3 * s;
       x.drawImage(o.logo, mid - w / 2, PY + (kh - h) / 2 - (o.img ? 10 * s : 0), w, h);
       x.restore();
     }
@@ -805,7 +820,131 @@ async function answerImage(a) {
   shareSubject(K, { kicker, over: p && t ? `${t.city} ${t.name}` : '', tint: t ? K.tint(t.c1, t.c2) : null, title, sub, head, figs, panel });
   return K.done();
 }
-async function shareAnswer(a, btn) { const o = btn.textContent, say = m => { btn.textContent = m; setTimeout(() => btn.textContent = o, 2000); }; try { const b = await answerImage(a), nm = 'stat-merchant-' + norm(a.title).trim().replace(/\s+/g, '-').slice(0, 50) + '.png', f = new File([b], nm, { type: 'image/png' }); if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch { } return; } const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = nm; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); say('Saved'); } catch { say('Could not save'); } }
+// Static profile links have a dedicated social card. Search links replay the query.
+async function profileLink(kind, id) {
+  const player = kind === 'p';
+  const fallback = 'https://statmerchant.net/#' + kind + '-' + String(id).toLowerCase();
+  try {
+    const slugs = await load('slugs.json', x => x);
+    const slug = slugs[kind]?.[id];
+    if (slug) {
+      const path = 'https://statmerchant.net/' + (player ? 'player/' : 'team/') + encodeURIComponent(slug) + '/';
+      return { url: path + '?s=1', card: path + 'card.png' };
+    }
+  } catch { /* Keep the app route available when the slug list cannot load. */ }
+  return { url: fallback };
+}
+
+function shareAnswer(answer, query) {
+  const link = query != null
+    ? { url: 'https://statmerchant.net/?q=' + encodeURIComponent(query) }
+    : profileLink('p', answer.playerId);
+  openShare(answer.title, link, answer);
+}
+
+function openShare(title, link, answer) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'share-sheet';
+  dialog.setAttribute('aria-labelledby', 'share-title');
+  dialog.innerHTML = `
+    <div class="share-top"><div><small>Stat Merchant</small><h2 id="share-title"></h2></div>
+      <button class="share-close" aria-label="Close preview" autofocus>×</button></div>
+    <div class="share-frame"><span role="status">Preparing preview…</span><img hidden alt=""></div>
+    <div class="share-detail"><span></span><button data-zoom aria-pressed="false" hidden>Enlarge</button></div>
+    <div class="share-tools"><button data-download disabled>Download PNG</button><button data-image disabled>Copy image</button><button data-send hidden>Share image</button></div>
+    <div class="share-url"><input aria-label="Shareable link" readonly placeholder="Preparing link…"><button data-share-copy disabled>Copy link</button><button data-link hidden>Share link</button></div>
+    <div class="share-note" role="status"></div>`;
+  const find = selector => dialog.querySelector(selector);
+  const img = find('img'), field = find('input'), note = find('.share-note');
+  const download = find('[data-download]'), copyImage = find('[data-image]'), send = find('[data-send]');
+  find('h2').textContent = title;
+  field.onclick = () => field.select();
+  find('.share-close').onclick = () => dialog.close();
+  const frame = find('.share-frame'), zoom = find('[data-zoom]');
+  zoom.onclick = () => {
+    const large = frame.classList.toggle('zoomed');
+    zoom.setAttribute('aria-pressed', String(large));
+    zoom.textContent = large ? 'Fit image' : 'Enlarge';
+    frame.tabIndex = large ? 0 : -1;
+    frame.scrollLeft = frame.scrollTop = 0;
+  };
+  img.onclick = () => zoom.click();
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+  };
+  let objectURL;
+  const close = () => dialog.close();
+  dialog.onclose = () => {
+    window.removeEventListener('hashchange', close);
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    dialog.remove();
+  };
+  window.addEventListener('hashchange', close);
+  document.body.append(dialog);
+  dialog.showModal();
+
+  const nativeShare = async data => {
+    try { await navigator.share(data); }
+    catch (e) { if (e.name !== 'AbortError') note.textContent = 'Sharing failed. Try copying or downloading instead.'; }
+  };
+  const info = Promise.resolve(link).then(({url, card}) => {
+    field.value = url;
+    const copy = find('[data-share-copy]'), share = find('[data-link]');
+    copy.disabled = false;
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(url); note.textContent = 'Link copied.'; }
+      catch { field.focus(); field.select(); note.textContent = 'Link selected. Use your device’s Copy command.'; }
+    };
+    share.hidden = !navigator.share;
+    share.onclick = () => nativeShare({ title, url });
+    if (!card) note.textContent = answer && !url.includes('/#') ? 'The link opens this answer. Share the PNG to show these stats in the post.' : 'This link opens the profile with a general site preview.';
+    return card;
+  });
+  copyImage.hidden = !window.ClipboardItem || !navigator.clipboard?.write;
+  async function preview() {
+    const card = answer ? null : await info;
+    if (!answer && !card) { frame.hidden = find('.share-tools').hidden = true; return; }
+    let blob;
+    if (answer) blob = await answerImage(answer);
+    else {
+      const response = await fetch(new URL(card).pathname);
+      if (!response.ok) throw Error('Card unavailable');
+      blob = await response.blob();
+    }
+    if (!dialog.open) return;
+    if (!blob || blob.type !== 'image/png') throw Error('No PNG');
+    objectURL = URL.createObjectURL(blob);
+    img.src = objectURL;
+    img.alt = title + ' stats';
+    await img.decode();
+    find('.share-frame span').hidden = true;
+    img.hidden = false;
+    zoom.hidden = false;
+    find('.share-detail span').textContent = (answer ? 'Image' : 'Link preview') + ' · PNG · ' + img.naturalWidth + ' × ' + img.naturalHeight;
+    const filename = 'stat-merchant-' + norm(title).trim().replace(/[^a-z0-9]+/g, '-').slice(0, 64) + '.png';
+    download.disabled = copyImage.disabled = false;
+    download.onclick = () => {
+      const a = document.createElement('a');
+      a.href = objectURL; a.download = filename; dialog.append(a); a.click(); a.remove();
+    };
+    copyImage.onclick = async () => {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); note.textContent = 'Image copied.'; }
+      catch { note.textContent = 'Image copying is unavailable. Download the PNG instead.'; }
+    };
+    if (!navigator.share || !navigator.canShare || !window.File) return;
+    const files = [new File([blob], filename, { type: 'image/png' })];
+    if (navigator.canShare({ files })) {
+      send.hidden = false;
+      send.onclick = () => nativeShare({ files });
+    }
+  }
+  preview().catch(() => {
+    find('.share-frame span').textContent = 'Preview unavailable. You can still copy the link.';
+    find('.share-tools').hidden = true;
+  });
+}
 
 function netBars(R, link = true) { // one bar a game: above the line is a positive net rating, below is negative
   const A = R.map(r => [r, gnet(r)]).filter(x => x[1]); if (!A.length) return ''; const m = Math.max(15, ...A.map(x => Math.abs(x[1].n)));
