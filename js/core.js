@@ -26,6 +26,7 @@ async function loadCore(onBytes) {
   const [c, p5] = await Promise.all([getJSON('core.json', onBytes), getJSON('positions.json').catch(() => null)]); D.pos5 = p5?.players || {}; D.pos5src = p5 || null;
   D.season = c.season; D.through = c.through; D.built = c.built; D.proj = PROJ_ON ? c.proj : null; D.star = c.star; D.stats = c.stats; D.injuries = c.injuries; D.teams = c.teams;
   c.stats.forEach((s, i) => { s.i = i; D.S[s.k] = s; });
+  D.S.gp = { k: 'gp', l: 'GP', n: 'Games played', g: 'Box score', t: 'c', d: 0, good: 1, q: null, desc: 'Games the player has appeared in.', i: -1 };   // filter-only: not in D.stats, so it stays out of leaderboards and stat pickers
   c.teams.forEach(t => D.T[t.ab] = t);
   // G, F or C follows the depth-chart position when there is one, so a point guard the league lists as F-G is grouped with guards everywhere
   const G3 = { PG: 'G', SG: 'G', SF: 'F', PF: 'F', C: 'C' };
@@ -62,6 +63,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /* ---------- player stats and percentiles */
 const MODES = { g: 'Per game', p36: 'Per 36 min', p100: 'Per 100 poss', p75: 'Per 75 poss', tot: 'Totals' };
 function val(p, k, m = 'g') {
+  if (k === 'gp') return p.gp ?? null;   // games played: a plain count, the same in every rate mode (used by the Players filter)
   const s = D.S[k], v = p.s[s.i]; if (v == null) return null;
   if (s.t !== 't' || m === 'tot') return v;
   const d = s.dk && p.dn[s.dk], gp = d ? d[0] : p.gp, min = d ? d[1] : p.min; // tracking stats count only the games the cameras logged
