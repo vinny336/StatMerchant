@@ -709,6 +709,21 @@ footer p{color:#c3cad8!important}
 .fbr em{font:500 14px/1.3 Barlow,sans-serif!important;font-stretch:100%!important;letter-spacing:0!important;text-transform:none!important;color:#c3cad8!important;opacity:1!important;margin-left:12px!important}
 @media(max-width:640px){.ph .row>h1{flex:1 1 calc(100% - 120px)!important}.ph .figs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.ph .fig b{font-size:8.2vw!important}.ph .wm{font-size:70vw!important;top:120px!important;translate:none!important}}
 @media(max-width:640px){.ph .wm{opacity:.07!important}}
+/* third pass: calmer headline on computers */
+@media(min-width:641px){.hero h1{font-size:clamp(56px,6.6vw,104px)!important;line-height:.88!important;max-width:9ch}}
+@media(min-width:641px){
+main h1{font-size:clamp(40px,5vw,72px)!important}
+.hero h1{font-size:clamp(56px,6.6vw,104px)!important;max-width:12ch!important}
+.ph h1{font-size:clamp(50px,7vw,104px)!important}
+#ans h1,.ac h1{font-size:clamp(36px,4.6vw,68px)!important;line-height:.9!important}
+#ans .figs{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+#ans .figs .fig b,#ans .figs .fig:first-child b{font-size:clamp(36px,3.6vw,48px)!important;white-space:nowrap}
+main h2{font-size:clamp(28px,3.2vw,42px)!important}
+}
+#ans .figs .fig{min-width:0;overflow:hidden}
+main section{border-top:0!important}
+.hero{border-bottom:0!important}
+.hero p:not(h1+p){font-size:13.5px!important;max-width:46ch!important;line-height:1.45!important}
 
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
