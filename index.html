@@ -774,14 +774,92 @@ header nav{-webkit-mask-image:none!important;mask-image:none!important;backgroun
 .ph .profile-name{container-type:inline-size}
 .profile-name>span{display:block;font-size:min(1em,calc(172cqi / var(--letters)));overflow-wrap:anywhere;line-height:.94}
 .ph:has(.profile-club[href="#t-gsw"]){background:linear-gradient(108deg,var(--c2),#102855);box-shadow:inset 0 -4px var(--c1)}
+
+/* Player and team surfaces */
+.ph{background:linear-gradient(110deg,color-mix(in srgb,var(--c1) 76%,#000),color-mix(in srgb,var(--c1) 62%,#000));color:white!important}
+.ph:has(.wm.t[data-club="GSW"]){background:linear-gradient(108deg,var(--c2),#102855);box-shadow:inset 0 -4px var(--c1)}
+.ph .fig small,.ph .fig span,.ph .sub{opacity:1;color:#fff!important}
+.ph .row .btn:not(:hover):not([aria-pressed=true]){background:#0002!important}
+.cph>a{background:linear-gradient(#0003,#0003),var(--club)!important;color:white!important}
+.cph>a[data-club=GSW]{background:#1d428a!important}
+.cph>a small{opacity:1}
+.cph b{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.lg a .team-logo{vertical-align:middle;object-fit:contain;margin-right:5px}
+.ah:has(.stint-photo + .stint-photo) .stint-team .tb{min-width:22px;height:22px}
+.duh b{overflow-wrap:anywhere}
+.duh b img{vertical-align:middle;margin-right:5px;object-fit:contain}
+.tick .nw .jr{margin-inline:4px 7px}
+.pbm .team-logo,.duh .team-logo{filter:drop-shadow(0 0 1px light-dark(#0006,#fff9))}
+.cph b .team-logo{flex:none;object-fit:contain;filter:drop-shadow(0 0 1px #fffa)}
+.tick .nw .jr{height:28px;width:28px;flex:none}
+.dd button[data-i][style]{border-inline-start:4px solid var(--club)}
+.dd button[data-i][style]:is(.on,:hover){box-shadow:inset 0 0 0 1px var(--club)}
+@media(max-width:700px){
+  td.name .pn{max-width:100%;white-space:normal;gap:5px;line-height:1.15}
+  td.name .pn .sn,td.name .pn .fn{white-space:normal;overflow-wrap:anywhere;min-width:0}
+  #pl-out td.name .pn{width:124px}
+  #pl-out td.name .sn{font-size:13px;font-stretch:85%}
+  td.name .pn .jr{flex:none}
+}
+/* Roster share with fixed label space and a common percent scale */
+.score-shares{display:grid;gap:3px;margin-block:12px}
+.score-shares>*{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) 64px;align-items:center;gap:14px;min-height:38px;padding:5px 10px;color:var(--ink);border-radius:8px!important}
+.score-shares a:hover{background:var(--card)}
+.score-shares span{font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.score-shares b{text-align:right;font-variant-numeric:tabular-nums}
+.score-shares i,.score-shares u{display:block;height:10px;border-radius:8px!important;background:var(--line)}
+.score-shares u{background:color-mix(in srgb,var(--club) 65%,var(--ink))}
+.score-shares div u{background:var(--mute)}
+@media(max-width:800px){.score-shares>*{grid-template-columns:minmax(0,1.4fr) 1fr 50px;gap:8px;font-size:14px;padding-inline:0}}
+/* Last ten games */
+.form-block{margin:12px 0 28px}
+.form-block h2,.form-block p{margin:0 0 6px}
+.form-block p{font-size:14px}
+.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.form-stat{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px!important;padding:14px 18px;align-items:center}
+.form-stat span{font-size:14px;font-weight:650}
+.form-stat strong{font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.form-stat small{font-weight:700}
+.form-stat svg{grid-column:2;grid-row:1/4;width:100%;max-width:168px;justify-self:end}
+.form-stat.up{--direction:light-dark(#006641,#6be3ad)}
+.form-stat.down{--direction:light-dark(#b02132,#ff929b)}
+.form-stat small,.form-stat svg{color:var(--direction,var(--mute))}
+.form-stat:hover{border-color:var(--direction,var(--mute));text-decoration:none}
+@media(max-width:780px){
+  .form-grid{gap:6px}.form-stat{grid-template-columns:1fr;min-width:0;padding:10px 7px}
+  .form-stat svg{grid-column:1;grid-row:auto;margin-top:6px}
+  .form-stat span,.form-stat small{font-size:12px}.form-stat strong{font-size:26px}
+}
+.hi.high-marks>*{background:linear-gradient(120deg,#d7a72c15,transparent),var(--card)!important;box-shadow:inset 0 3px #d6a328!important;border-radius:12px!important}
+.hi.high-marks b{color:light-dark(#805202,#ffd777)!important}
+/* Playoff bracket */
+.pside.pw{--conference:light-dark(#ae2836,#ff8290)}
+.pside.pe{--conference:light-dark(#2357ac,#8ab9ff)}
+.pside::before{box-shadow:inset 5px 0 var(--conference)}
+.pcol .pbm,.pib .pbm{border-radius:12px!important;box-shadow:0 3px 10px #00000009}
+.pcol.r1 h3,.pcol.r2 h3,.pcol.cf h3{color:var(--conference)!important}
+.pbm .pbt .sd:not(:empty){display:grid;place-items:center;width:24px;height:24px;border-radius:7px!important;background:var(--line);font-weight:750;font-variant-numeric:tabular-nums}
+.pbm .fv .sd{background:var(--ink)!important;color:var(--bg)!important}
+.pbm .pbt .nm{white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+.pbm .pbt.fv{background:color-mix(in srgb,var(--tc) 8%,var(--card))}
+.pbm small{background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:13px}
+.pbm.fn{border:2px solid #c49a3c;background:linear-gradient(130deg,#d69f2020,transparent),var(--card)}
+.pcol.fin h3{color:light-dark(#805202,#ffd777)!important}
+@media(min-width:861px){.pside{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){
+  html:not(.nomo) :is(.form-stat,.hi.high-marks>*,.pob .pbm,.ph .figs){animation:stats-in .25s ease-out}
+  html:not(.nomo) .score-shares u{transform-origin:left;animation:share-in .36s ease-out}
+}
+@keyframes stats-in{from{opacity:.45;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes share-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
 <nav aria-label="Main" id="nav"><a href="#home">Home</a><a href="#news">News</a><a href="#players">Players</a><a href="#teams">Teams</a><a href="#games">Games</a><a href="#playoffs">Playoffs</a><a href="#compare">Compare</a><a href="#awards">Awards</a><a href="#milestones">Milestones</a><a href="#records">Records</a><a href="#finder">Game finder</a><a href="#explore">Explore</a><a href="#glossary">Glossary</a><a href="#me" class="mel">My page<i id="me-n" hidden></i></a></nav></div></header>
 <noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:18px/1.5 sans-serif"><h1>Stat Merchant</h1><p>Stat Merchant (statmerchant.net) is a free, searchable NBA stat database. Ask for any NBA stat in plain English and get player game logs, percentiles, hit rates, shot charts, team rankings and all-time records back to 1949-50. Stats update every day. The site needs JavaScript turned on.</p></div></noscript><main id="view"><div class="hero"><div class="w"><div><p class="eyb">Stat Merchant</p><h1>Ask for any NBA stat</h1><p id="boot">Loading this season’s numbers…</p></div><div></div></div></div></main>
 <button id="totop" aria-label="Back to top" data-tip="Back to top">↑</button><footer><div class="w"><p style="margin:0 0 10px"><a href="/players/">All players A to Z</a> &nbsp;·&nbsp; <a href="/teams/">All 30 teams</a></p><p class="fbr"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span><em>Every stat, in stock.</em></p><p id="asof"></p><p>Data: <a href="https://github.com/sportsdataverse/hoopR-nba-stats-data">sportsdataverse hoopR</a> (CC BY 4.0), compiled from NBA.com and ESPN box scores, play-by-play, tracking and injury reports. Seasons before 1996-97 come from Basketball-Reference data in two public collections: season totals from <a href="https://github.com/sumitrodatta/bball-reference-datasets">Sumitro Datta’s datasets</a>, and playoffs and big games from the box scores in <a href="https://github.com/royan963/nba-site-remade">royan963’s NBA history project</a>. Not affiliated with the NBA.</p></div></footer>
 <div id="tip" hidden></div>
-<script src="js/core.js?v=1798877383"></script><script src="js/ask.js?v=1798877383"></script><script src="js/ui.js?v=primary202627"></script><script src="js/views.js?v=profileclub1"></script>
-<script>(function k(){if(typeof D==='undefined'||!D.schedule||!D.T){return setTimeout(k,300)}window.SMtick=function(){var o=document.querySelector('.tick');if(o)o.remove();k()};if(document.querySelector('.tick'))return;var LV=function(g){return g.live&&g.live.state==='in'},ds=D.schedule.filter(function(g){return g.hs!=null||LV(g)}).map(function(g){return g.date}).sort(),d=ds[ds.length-1]||D.through,G=D.schedule.filter(function(g){return g.date===d&&(g.hs!=null||LV(g))});var B=function(ab){var t=D.T[ab];if(!t)return ab+' ';if(typeof teamBadge==='function')return teamBadge(t);var c=t.c1||'#888';return '<span class="tb" style="background:'+c+';color:'+(typeof inkOn==='function'?inkOn(c):'#fff')+'">'+ab+'</span>'};var h=G.map(function(g){var L=LV(g),hs=L?g.live.hs:g.hs,as=L?g.live.as:g.as,w=hs>=as;return '<a tabindex="-1" href="#g-'+g.id+'">'+(L?'<em class="lvt">'+String(g.live.detail).replace(/[<>&"]/g,'')+'</em>':'')+B(w?g.h:g.a)+'<i class="tw">'+Math.max(hs,as)+'</i><b>/</b>'+B(w?g.a:g.h)+'<i>'+Math.min(hs,as)+'</i></a>'}).join('');var t=document.createElement('div');t.className='tick';t.setAttribute('aria-hidden','true');var sp=function(){var dv=t.firstChild,wd=dv?dv.scrollWidth/2:0;if(wd>0)dv.style.animationDuration=Math.max(18,wd/70).toFixed(1)+'s'},fill=function(x,n){var rep=Math.max(1,Math.ceil(14/Math.max(1,n))),one='';for(var i=0;i<rep;i++)one+=x;t.innerHTML='<div>'+one+one+'</div>';sp()};var hd=document.querySelector('header');if(hd){hd.after(t);fill(h,G.length);setTimeout(sp,1500);addEventListener('resize',sp);fetch('refresh/moves.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[]}).then(function(M){var now=Date.now(),N=(M||[]).filter(function(m){var d=Date.parse(m[4]||(String(m[3]).match(/reported (.+)$/)||[])[1]||'');return d&&now-d<8*864e5&&now-d>-2*864e5&&D.T[m[2]]});if(!N.length)return;var x=N.map(function(m){var nm=String(m[3]).split(',')[0].replace(/[<>&"]/g,''),on=D.P&&D.P.has&&D.P.has(m[0]);return '<a tabindex="-1" class="nw" href="'+(on?'#p-'+m[0]:'#t-'+String(m[2]).toLowerCase())+'"><em>Trade</em>'+B(m[2])+'<i class="tw">'+nm+'</i><b>from</b><i>'+(D.T[m[1]]?D.T[m[1]].name:m[1])+'</i></a>'}).join('');fill(x+h,N.length+G.length);setTimeout(sp,1500)}).catch(function(){})}})()</script><script>(function(){
+<script src="js/core.js?v=1798877383"></script><script src="js/ask.js?v=1798877383"></script><script src="js/ui.js?v=polish20270103"></script><script src="js/views.js?v=polish20270103"></script>
+<script>(function k(){if(typeof D==='undefined'||!D.schedule||!D.T){return setTimeout(k,300)}window.SMtick=function(){var o=document.querySelector('.tick');if(o)o.remove();k()};if(document.querySelector('.tick'))return;var LV=function(g){return g.live&&g.live.state==='in'},ds=D.schedule.filter(function(g){return g.hs!=null||LV(g)}).map(function(g){return g.date}).sort(),d=ds[ds.length-1]||D.through,G=D.schedule.filter(function(g){return g.date===d&&(g.hs!=null||LV(g))});var B=function(ab){var t=D.T[ab];if(!t)return ab+' ';if(typeof teamBadge==='function')return teamBadge(t);var c=t.c1||'#888';return '<span class="tb" style="background:'+c+';color:'+(typeof inkOn==='function'?inkOn(c):'#fff')+'">'+ab+'</span>'};var h=G.map(function(g){var L=LV(g),hs=L?g.live.hs:g.hs,as=L?g.live.as:g.as,w=hs>=as;return '<a tabindex="-1" href="#g-'+g.id+'">'+(L?'<em class="lvt">'+String(g.live.detail).replace(/[<>&"]/g,'')+'</em>':'')+B(w?g.h:g.a)+'<i class="tw">'+Math.max(hs,as)+'</i><b>/</b>'+B(w?g.a:g.h)+'<i>'+Math.min(hs,as)+'</i></a>'}).join('');var t=document.createElement('div');t.className='tick';t.setAttribute('aria-hidden','true');var sp=function(){var dv=t.firstChild,wd=dv?dv.scrollWidth/2:0;if(wd>0)dv.style.animationDuration=Math.max(18,wd/70).toFixed(1)+'s'},fill=function(x,n){var rep=Math.max(1,Math.ceil(14/Math.max(1,n))),one='';for(var i=0;i<rep;i++)one+=x;t.innerHTML='<div>'+one+one+'</div>';sp()};var hd=document.querySelector('header');if(hd){hd.after(t);fill(h,G.length);setTimeout(sp,1500);addEventListener('resize',sp);fetch('refresh/moves.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():[]}).then(function(M){var now=Date.now(),N=(M||[]).filter(function(m){var d=Date.parse(m[4]||(String(m[3]).match(/reported (.+)$/)||[])[1]||'');return d&&now-d<8*864e5&&now-d>-2*864e5&&D.T[m[2]]});if(!N.length)return;var x=N.map(function(m){var nm=String(m[3]).split(',')[0].replace(/[<>&"]/g,''),on=D.P&&D.P.has&&D.P.has(m[0]);return '<a tabindex="-1" class="nw" href="'+(on?'#p-'+m[0]:'#t-'+String(m[2]).toLowerCase())+'"><em>Trade</em>'+B(m[2])+(on?avatar(D.P.get(m[0])):'')+'<i class="tw">'+nm+'</i><b>from</b><i>'+(D.T[m[1]]?D.T[m[1]].name:m[1])+'</i></a>'}).join('');fill(x+h,N.length+G.length);setTimeout(sp,1500)}).catch(function(){})}})()</script><script>(function(){
 var OS=matchMedia('(prefers-reduced-motion:reduce)').matches,pref=null;try{pref=localStorage.getItem('sm-motion')}catch(e){}
 var RM=pref==='off';document.documentElement.classList.toggle('nomo',RM);
 function setMo(on){try{localStorage.setItem('sm-motion',on?'on':'off')}catch(e){}location.reload()}
