@@ -795,10 +795,9 @@ header nav{-webkit-mask-image:none!important;mask-image:none!important;backgroun
 .dd button[data-i][style]{border-inline-start:4px solid var(--club)}
 .dd button[data-i][style]:is(.on,:hover){box-shadow:inset 0 0 0 1px var(--club)}
 @media(max-width:700px){
-  td.name .pn{max-width:100%;white-space:normal;gap:5px;line-height:1.15}
-  td.name .pn .sn,td.name .pn .fn{white-space:normal;overflow-wrap:anywhere;min-width:0}
-  #pl-out td.name .pn{width:124px}
-  #pl-out td.name .sn{font-size:13px;font-stretch:85%}
+  td.name .pn{width:124px;white-space:normal;gap:5px;line-height:1.15}
+  td.name .pn .sn,td.name .pn .fn{white-space:normal;overflow-wrap:break-word;min-width:0}
+  td.name .pn .sn{font-size:13px;font-stretch:85%}
   td.name .pn .jr{flex:none}
 }
 /* Roster share with fixed label space and a common percent scale */
@@ -888,6 +887,7 @@ body:has(.share-sheet[open]){overflow:hidden}
   .share-tools,.share-url{gap:7px}
   .share-tools:has([data-send]:not([hidden])) button:not(.share-close){font-size:14px;padding-inline:6px}
 }
+@media(max-width:370px){footer .fbr{font-size:14vw!important}}
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
 <nav aria-label="Main" id="nav"><a href="#home">Home</a><a href="#news">News</a><a href="#players">Players</a><a href="#teams">Teams</a><a href="#games">Games</a><a href="#playoffs">Playoffs</a><a href="#compare">Compare</a><a href="#awards">Awards</a><a href="#milestones">Milestones</a><a href="#records">Records</a><a href="#finder">Game finder</a><a href="#explore">Explore</a><a href="#glossary">Glossary</a><a href="#me" class="mel">My page<i id="me-n" hidden></i></a></nav></div></header>
