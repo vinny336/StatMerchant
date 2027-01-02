@@ -51,12 +51,17 @@ async function exportTable(t, file, btn) {
 // Keep the fallback visible until the browser has a usable image.
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 const logoVariant = () => (document.documentElement.dataset.theme || (systemDark.matches ? 'dark' : 'light')) === 'dark' ? 'D' : 'L';
+// The NBA team directory supplies distinct light artwork for these six marks.
+const lightMarks = new Set(['BOS', 'HOU', 'LAC', 'PHI', 'SAS', 'UTA']);
+const localMark = (ab, variant) => `/assets/team-logos/${variant === 'L' && lightMarks.has(ab) ? 'light/' : ''}${ab}.svg?v=primary-202627`;
+const remoteMark = (id, variant) => `https://cdn.nba.com/logos/nba/${id}/primary/${variant}/logo.svg?v=2026-27`;
 function refreshTeamLogos() {
   const mode = logoVariant();
   for (const img of document.querySelectorAll('.team-logo:not([data-fixed])')) {
-    const src = (img.dataset.backup || img.src).replace(/\/global\/[LD]\//, '/global/' + mode + '/');
-    if (img.dataset.backup) img.dataset.backup = src;
-    else if (src !== img.src) img.src = src;
+    const { ab, teamId } = img.dataset;
+    if (!lightMarks.has(ab)) continue;
+    img.dataset.backup = remoteMark(teamId, mode);
+    img.src = localMark(ab, mode);
   }
 }
 systemDark.addEventListener('change', refreshTeamLogos);
@@ -67,7 +72,11 @@ function retryArtwork(img) {
   delete img.dataset.backup;
   img.src = backup;
 }
-const teamLogo = (t, size, surface) => t?.id ? `<img class="team-logo"${surface ? ' data-fixed' : ''} loading="lazy" width="${size}" height="${size}" alt="" src="assets/team-logos/${esc(t.ab)}.svg" onload="this.classList.add('ready')" data-backup="https://cdn.nba.com/logos/nba/${t.id}/global/${surface ? (inkOn(surface) === '#fff' ? 'D' : 'L') : logoVariant()}/logo.svg?v=2026-27" onerror="retryArtwork(this)">` : '';
+function teamLogo(t, size, surface) {
+  if (!t?.id) return '';
+  const mode = surface ? (inkOn(surface) === '#fff' ? 'D' : 'L') : logoVariant();
+  return `<img class="team-logo" data-ab="${esc(t.ab)}" data-team-id="${t.id}"${surface ? ' data-fixed' : ''} loading="lazy" width="${size}" height="${size}" alt="" src="${localMark(esc(t.ab), mode)}" onload="this.classList.add('ready')" data-backup="${remoteMark(t.id, mode)}" onerror="retryArtwork(this)">`;
+}
 const teamBadge = (t, ab = t.ab) => `<span class="tb" style="background:${t?.c1 || '#888'};color:${inkOn(t?.c1 || '#888')}">${esc(ab)}${teamLogo(t, 24)}</span>`;
 
 const JERSEY = 'M19 3c2 7 20 7 22 0l11 4c-2 8-2 15 3 20v33H4V27c5-5 5-12 3-20z';
@@ -485,10 +494,10 @@ function sharePortrait(id) {
   return shareImage(`https://a.espncdn.com/i/headshots/${league}/players/full/${athlete}.png`);
 }
 
-// Canvas exports need same-origin artwork. These are NBA global logo.svg
+// Canvas exports need same-origin artwork. These are NBA primary logo.svg
 // variants for the 2026-27 season, selected for the court background.
 function shareTeamLogo(t) {
-  return shareImage(`/assets/team-logos/${t.ab}.svg`);
+  return shareImage(localMark(t.ab, inkOn(t.c1) === '#fff' ? 'D' : 'L'));
 }
 
 function shareImage(url) {
