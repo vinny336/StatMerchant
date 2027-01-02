@@ -21,7 +21,7 @@ jobs:
         with:
           path: raw/h
           key: past-seasons-v1
-      - run: pip install pandas pyarrow pillow
+      - run: pip install pandas pyarrow pillow resvg-py==0.6.0
       - run: python refresh/build.py raw data --fetch
       - run: python refresh/build_honors.py raw data || echo "honors step failed, keeping the last honors.json"
       - run: python refresh/build_contracts.py raw data || echo "contracts step failed, keeping the last contracts.json"
@@ -35,5 +35,6 @@ jobs:
           git config user.name "stats-refresh"
           git config user.email "actions@users.noreply.github.com"
           git add data player team players teams sitemap.xml
+          if [ -d .card-cache ]; then git add .card-cache; fi
           git diff --cached --quiet || git commit -m "Refresh stats"
           ok=0; for i in 1 2 3; do if git pull --rebase -X theirs origin main && git push; then ok=1; break; fi; sleep 5; done; [ "$ok" = 1 ]
