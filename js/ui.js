@@ -539,7 +539,7 @@ const shareFonts = () => shareFontsP ||= Promise.all([['SM Cond', 'ar-c900', 900
 function shareKit() {
   const W = 1200, H = 675, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
   const CF = '"SM Cond", "Barlow Condensed", Barlow, system-ui, sans-serif', XF = '"SM Wide", Barlow, system-ui, sans-serif', TF = '"SM Text", Barlow, system-ui, sans-serif';
-  const K = { W, H, c, x, BG: '#0e0d0c', INK: '#ffffff', MUTE: '#b3a898', SOFT: '#d9cfc0', OR: '#e8641b', AMB: '#ffb21a', TRK: '#2a241d', TILE: '#181512', LINE: '#3a342c', DIM: '#8c8377' };
+  const K = { W, H, c, x, BG: '#0f2a5c', INK: '#ffffff', MUTE: '#aab6d0', SOFT: '#dbe2f0', OR: '#f0b676', AMB: '#f0b676', TRK: '#24427e', TILE: '#173873', LINE: '#3a5592', DIM: '#8fa0c4' };
   K.cf = s => `900 ${s}px ${CF}`; K.tf = (s, w = 500) => `${w} ${s}px ${TF}`; K.xf = s => `600 ${s}px ${XF}`;
   K.lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return .3; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
   K.on = h => K.lum(h) > .6 ? '#17120e' : '#ffffff';
@@ -696,7 +696,7 @@ async function twinCard(a, b) {
     x.textAlign = 'center'; x.font = K.tf(21, 700); x.fillStyle = col; x.fillText(K.fit(o.name, 330), cx, cy + r + 34); x.font = K.tf(15); x.fillStyle = K.MUTE; x.fillText(K.fit(o.sub, 330), cx, cy + r + 56); x.textAlign = 'left'; };
   await face(me, 230, K.INK); await face(tw, W - 230, K.AMB);
   // the ring
-  { const cx = W / 2, pct = Math.max(0, Math.min(100, parseFloat(tw.sim) || 0)); x.lineWidth = 16; x.strokeStyle = K.TRK; x.beginPath(); x.arc(cx, cy, 92, 0, 7); x.stroke(); x.save(); x.shadowColor = 'rgba(255,178,26,.55)'; x.shadowBlur = 22; x.strokeStyle = K.AMB; x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy, 92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); x.stroke(); x.restore(); x.textAlign = 'center'; x.font = K.cf(50); x.fillStyle = K.INK; x.fillText(`${tw.sim}%`, cx, cy + 12); x.textAlign = 'left'; K.cap('Similar', cx, cy + 38, 12, K.MUTE, 'center'); }
+  { const cx = W / 2, pct = Math.max(0, Math.min(100, parseFloat(tw.sim) || 0)); x.lineWidth = 16; x.strokeStyle = K.TRK; x.beginPath(); x.arc(cx, cy, 92, 0, 7); x.stroke(); x.save(); x.shadowColor = 'rgba(240,182,118,.5)'; x.shadowBlur = 22; x.strokeStyle = K.AMB; x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy, 92, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); x.stroke(); x.restore(); x.textAlign = 'center'; x.font = K.cf(50); x.fillStyle = K.INK; x.fillText(`${tw.sim}%`, cx, cy + 12); x.textAlign = 'left'; K.cap('Similar', cx, cy + 38, 12, K.MUTE, 'center'); }
   // five numbers, his on the left, the twin's on the right
   const S = [['pts', 'PTS', 1], ['reb', 'REB', 1], ['ast', 'AST', 1], ['fg', 'FG%', 0], ['ts', 'TS%', 0]], fm = (v, d) => v == null ? '–' : d ? v.toFixed(1) : (v * 100).toFixed(1) + '%', gap = 16, cw = (W - 80 - gap * 4) / 5, y0 = 506;
   S.forEach(([k, l, d], i) => { const cx = 40 + i * (cw + gap), va = me.st[k], vb = tw.st[k], mx = Math.max(va || 0, vb || 0) || 1; x.fillStyle = K.TILE; x.fillRect(cx, y0, cw, 112); x.fillStyle = K.OR; x.fillRect(cx, y0, cw, 4); K.cap(l, cx + cw / 2, y0 + 27, 13, K.INK, 'center');
@@ -726,7 +726,7 @@ async function cardAlt(a) {
     const R0 = du.rows.filter(r => r && r.a != null && r.b != null).slice(1), RW = SRV ? ['Games', 'PTS', 'REB', 'AST', 'FG%', '3P%', 'TS%'].map(l => R0.find(r => r.l === l)).filter(Boolean) : [], R = RW.length >= 5 ? RW : R0, top = PY + PS + 26, room = H - 58 - top, n = Math.max(1, Math.min(R.length, 7, Math.floor(room / 44))), RH = Math.min(52, room / n);
     R.slice(0, n).forEach((r, i) => { const y = top + i * RH, base = y + RH * .5 + 12, bw = 290, gap = 160; if (i % 2 === 0) { x.fillStyle = K.TILE; x.fillRect(40, y + 2, W - 80, RH - 4); }
       K.cap(r.l, W / 2, base - 7, 11.5, K.MUTE, 'center', gap * 2 - 24);
-      [[r.a, r.fa ?? 1, 0], [r.b, r.fb ?? 1, 1]].forEach(([v, f, s]) => { const win = r.w === s, len = Math.max(6, bw * Math.min(1, Math.max(0, f))), bx = s ? W / 2 + gap : W / 2 - gap - len; x.fillStyle = win ? K.OR : '#4a4038'; x.fillRect(bx, y + RH / 2 - 4, len, 8); K.txt(K.fit((x.font = K.cf(34), String(v)), 150), s ? W - 56 : 56, base + 1, K.cf(34), win ? K.AMB : K.SOFT, s ? 'right' : 'left'); }); });
+      [[r.a, r.fa ?? 1, 0], [r.b, r.fb ?? 1, 1]].forEach(([v, f, s]) => { const win = r.w === s, len = Math.max(6, bw * Math.min(1, Math.max(0, f))), bx = s ? W / 2 + gap : W / 2 - gap - len; x.fillStyle = win ? K.OR : '#3a5592'; x.fillRect(bx, y + RH / 2 - 4, len, 8); K.txt(K.fit((x.font = K.cf(34), String(v)), 150), s ? W - 56 : 56, base + 1, K.cf(34), win ? K.AMB : K.SOFT, s ? 'right' : 'left'); }); });
     K.foot(R.some(r => r.w === 0 || r.w === 1) ? 'Orange bar, better mark' : ''); return K.done(); }
   /* ----- numbers about a team or a subject that is not one current player */
   const subj = D.teams.find(t => a.title === `${t.city} ${t.name}` || a.title === t.name || nm0 === `${t.city} ${t.name}` || nm0 === t.name) || (p0 ? D.T[p0.team] : null);

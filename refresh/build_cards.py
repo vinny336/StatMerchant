@@ -7,7 +7,7 @@ try:
 except Exception:
     OK = False
 HERE = os.path.dirname(os.path.abspath(__file__)); W, H = 1200, 630
-BG, TILE, INK, SOFT, MUTE, HOT, GOLD = '#0e0c0b', '#191512', '#f6efe4', '#cfc6b8', '#8f8577', '#ff6a1f', '#ffb81c'
+BG, TILE, INK, SOFT, MUTE, HOT, GOLD = '#0f2a5c', '#173873', '#ffffff', '#dbe2f0', '#aab6d0', '#f0b676', '#f0b676'
 _F = {}
 def font(kind, size):
     k = (kind, size)
@@ -24,7 +24,7 @@ def rgb(h):
     h = (h or '#2146b8').lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 def lum(h): r, g, b = rgb(h); return (.299 * r + .587 * g + .114 * b) / 255
 def tint(c1, c2):
-    """the team colour that reads on a near-black card"""
+    """the team colour that reads on the navy card"""
     best = max((c1, c2), key=lum)
     if lum(best) < .42:
         r, g, b = rgb(best); k = .55; return '#%02x%02x%02x' % tuple(int(v + (255 - v) * k) for v in (r, g, b))
