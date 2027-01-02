@@ -28,7 +28,7 @@ def card(fn, path, *a):
     """draw the link-preview image; any failure just leaves the page on the site-wide image"""
     if not CARDS or not CARDS.OK: return None
     try:
-        return f'card.png?v={THR}' if fn(f'{ROOT}/{path}/card.png', *a) else None
+        return f'card.png?v={THR}r' if fn(f'{ROOT}/{path}/card.png', *a) else None
     except Exception as x:
         print('card failed', path, x); return None
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
