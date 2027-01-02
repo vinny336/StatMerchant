@@ -654,6 +654,62 @@ html,body{overflow-x:clip}
 .tick *{color:#f4efe8!important}.tick a.nw em,.tick a em.lvt{color:#fff!important}
 .tick i.tw{color:#fff!important}
 
+/* ===== Royal, second pass ===== */
+body{font-feature-settings:"tnum" 1,"ss01" 1}
+main h2{position:relative;padding-top:14px!important}
+main h2::before{content:"";position:absolute;left:0;top:0;width:44px;height:5px;background:var(--sand)}
+/* player header: bigger portrait, jersey number behind, stats as one ruled scoreline */
+.ph{position:relative;overflow:hidden;padding-bottom:6px!important}
+.ph .wm{display:block!important;position:absolute;right:-.04em;top:-.12em;font:800 clamp(220px,38vw,520px)/.8 Barlow,sans-serif;font-stretch:66%;color:#fff;opacity:.09;letter-spacing:-.04em;pointer-events:none;user-select:none}
+.ph .w{position:relative}
+.ph h1{font-size:clamp(50px,8.6vw,128px)!important;text-wrap:balance}
+.ph .jr.big>img,.ph .jr.big{width:clamp(84px,11vw,148px)!important;height:clamp(84px,11vw,148px)!important}
+.ph .jr.big>img{border:4px solid #fff!important;box-shadow:0 10px 30px #0004!important}
+.ph .row{align-items:center!important;gap:12px 18px!important}
+.ph .row .btn{background:#ffffff24!important;border:1px solid #ffffff59!important;color:#fff!important;font-weight:650!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ph .row .btn:hover,.ph .row .btn[aria-pressed=true]{background:#fff!important;color:#10192b!important}
+.ph .bdg a{background:#fff!important;color:#10192b!important;border-radius:999px!important;padding:5px 11px!important;font-weight:600!important}
+.ph .figs{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(112px,1fr))!important;gap:0!important;border-top:1px solid #ffffff59!important;margin-top:18px!important;padding-top:0!important}
+.ph .figs .fig{padding:14px 12px 14px 0!important;margin:0!important;border-bottom:1px solid #ffffff2e;min-width:0}
+.ph .fig b{font-size:clamp(34px,4.1vw,54px)!important;white-space:nowrap}
+.ph .fig span{font-weight:700!important;letter-spacing:.04em!important}
+/* games: chosen day readable */
+.dstrip button{border-radius:12px!important;background:var(--card)!important;border:1px solid var(--line)!important}
+.dstrip button[aria-pressed=true]{background:var(--sand)!important;border-color:var(--sand)!important}
+.dstrip button[aria-pressed=true] *,.dstrip button[aria-pressed=true]{color:var(--bg)!important}
+/* tables: quieter rules, stronger header, leader row marked */
+th{font-weight:700!important;letter-spacing:.03em!important;border-bottom:2px solid var(--ink)!important}
+tbody tr:first-child td{border-top:0!important}
+td{border-bottom:1px solid var(--line)!important;padding-block:9px!important}
+tbody tr:hover{background:color-mix(in srgb,var(--sand) 8%,transparent)!important}
+/* cards: tighter corners, lift on hover, winner score in the deep colour */
+.gm,.awt a,.hi>a,.rec,.gld>div,.ms1,.pf1,.aw1,.mc1,.twin,.wow{border-radius:12px!important;transition:transform .12s,box-shadow .12s,border-color .12s!important}
+.gm:hover,.awt a:hover,.hi>a:hover,.rec:hover{transform:translateY(-2px);box-shadow:0 10px 24px color-mix(in srgb,var(--ink) 14%,transparent)!important}
+.gm div.lo span{color:var(--mute)!important;font-weight:500!important}
+/* answers */
+#ans .figs .fig{border-radius:12px!important}
+#ans .figs .fig b,#ans .figs .fig:first-child b{font-size:clamp(38px,5vw,60px)!important}
+/* footer wordmark readable on the deep panel */
+footer .fbr b,.fbr b{color:#f0b676!important}
+footer{padding-top:34px!important}
+footer p{color:#c3cad8!important}
+.fbr+*,footer small{color:#aab3c6!important}
+/* hero */
+.hero h1{text-wrap:balance}
+.hero p{font-size:clamp(17px,1.5vw,21px)!important;max-width:34ch}
+.ask form{box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 10%,transparent)!important}
+@media(prefers-reduced-motion:reduce){.gm,.awt a,.hi>a,.rec{transition:none!important}.gm:hover,.awt a:hover,.hi>a:hover,.rec:hover{transform:none}}
+@media(max-width:640px){.ph .figs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.ph .fig b{font-size:8.2vw!important}.ph .figs .fig{padding:11px 6px 11px 0!important}.ph h1{font-size:14vw!important}.ph .wm{font-size:64vw;top:-.06em}}
+.ph .wm{right:2%!important;top:50%!important;translate:0 -50%!important;max-width:none!important;overflow:visible!important;font-size:clamp(200px,34vw,460px)!important;line-height:.8!important;opacity:.1!important;animation:none!important}
+.ph .row>h1{flex:1 1 calc(100% - 190px)!important}
+.ph .row{justify-content:flex-start!important}
+.ph .row .btn{margin-left:0!important}
+.ph .figs{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))!important}
+.ph .fig b{font-size:clamp(34px,3.7vw,50px)!important}
+.fbr em{font:500 14px/1.3 Barlow,sans-serif!important;font-stretch:100%!important;letter-spacing:0!important;text-transform:none!important;color:#c3cad8!important;opacity:1!important;margin-left:12px!important}
+@media(max-width:640px){.ph .row>h1{flex:1 1 calc(100% - 120px)!important}.ph .figs{grid-template-columns:repeat(4,minmax(0,1fr))!important}.ph .fig b{font-size:8.2vw!important}.ph .wm{font-size:70vw!important;top:120px!important;translate:none!important}}
+@media(max-width:640px){.ph .wm{opacity:.07!important}}
+
 </style>
 <header><div class="w top"><button class="btn" id="back" hidden aria-label="Go back">‹ Back</button><a class="logo" href="#home" aria-label="Stat Merchant home"><svg class="mk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="31" cy="34" r="25" fill="#e2671d" stroke="#17120e" stroke-width="4"/><path d="M31 9v50M15 15c10 10 10 28 0 38M47 15c-10 10-10 28 0 38" fill="none" stroke="#17120e" stroke-width="3"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#17120e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 45l14-11 9 8 14-18 9-11" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="53" cy="13" r="8" fill="#c8281f" stroke="#fff" stroke-width="3"/></svg><span>Stat<b>Merchant</b></span></a><div class="ask" id="ask-top"></div><button class="btn" id="thm" data-tip="Switch between light and dark">Auto</button>
 <nav aria-label="Main" id="nav"><a href="#home">Home</a><a href="#news">News</a><a href="#players">Players</a><a href="#teams">Teams</a><a href="#games">Games</a><a href="#playoffs">Playoffs</a><a href="#compare">Compare</a><a href="#awards">Awards</a><a href="#milestones">Milestones</a><a href="#records">Records</a><a href="#finder">Game finder</a><a href="#explore">Explore</a><a href="#glossary">Glossary</a><a href="#me" class="mel">My page<i id="me-n" hidden></i></a></nav></div></header>
