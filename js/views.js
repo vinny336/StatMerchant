@@ -36,13 +36,133 @@ function homeLines() {
   return `<h2>Stat lines of the night, ${sd(dn)}</h2><div class="perf">${A.map(r => { const p = D.P.get(r.pid); return `<a href="${p ? '#p-' + r.pid : '#g-' + r.g.id}" class="pf1">${p ? avatar({ ...p, team: r.team }) : ''}<span class="nm"><b>${esc(pname(r.pid))}</b><small>${r.win ? 'W' : 'L'} ${r.home ? 'vs' : 'at'} ${r.opp}, ${r.fgm}-${r.fga} FG</small></span><span class="ln"><b>${r.pts}</b><small>PTS</small></span><span class="ln"><b>${r.reb}</b><small>REB</small></span><span class="ln"><b>${r.ast}</b><small>AST</small></span></a>`; }).join('')}</div>${dn > D.through ? `<p class="note">From the final box scores of games that have ended${more ? '. More games from this date are still to finish' : ''}.</p>` : ''}`;
 }
 function homeLive() { const a = $('#hgames'), b = $('#hlines'); if (a) a.innerHTML = homeGames(); if (b) b.innerHTML = homeLines(); if (a || b) { try { fillLeaders(); } catch (e) { } } }
+/* The latest completed slate, ranked by points. Keep the box score authoritative
+   when the separate shot feed is late or has fewer attempts. */
+function mountSpotlight(root, L) {
+  const rows = allRows(L).filter(r => r.g.date === D.through && !r.g.live && D.P.has(r.pid) && r.fga)
+    .sort((a,b) => b.pts - a.pts || b.reb + b.ast - a.reb - a.ast).slice(0, 5);
+  if (!rows.length) { root.hidden = true; return; }
+  const quiet = document.documentElement.classList.contains('nomo') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let index = 0, feed, timer, selected = -1, touch, onscreen = false, swallow = false;
+  const active = () => rows[index];
+  root.innerHTML = `<div class="sp-top"><b>Scoring spotlight</b><span>${sd(D.through)}</span>
+    <div class="sp-nav" ${rows.length < 2 ? 'hidden' : ''}><button data-step="-1" aria-label="Previous scorer">‹</button><span></span><button data-step="1" aria-label="Next scorer">›</button></div></div>
+    <div class="sp-body"></div>`;
+  const body = $('.sp-body', root);
+  function chart(r, shots) {
+    const court = $('.sp-map', body);
+    if (!shots.length) {
+      court.innerHTML = feed === undefined ? 'Loading shot chart…' : 'Shot locations unavailable for this game.';
+      return;
+    }
+    const depth = Math.max(290, ...shots.map(s => s.y + 12));
+    const lines = COURT.replace('fill="none"', 'fill="transparent"').replace('var(--key)', 'var(--lane)').replace('var(--court)', '#f8e5cc99');
+    court.innerHTML = `<svg viewBox="-264 -${depth} 528 ${depth + 64}" preserveAspectRatio="xMidYMid meet" role="group" tabindex="0" aria-label="Shot locations. Use left and right arrows to inspect attempts.">
+      <g transform="scale(1 -1)">${lines}
+      ${shots.map((s,i) => `<g class="sp-dot" data-shot="${i}" transform="translate(${s.x} ${s.y})">
+      ${s.m ? '<circle r="9" fill="#ff853e" stroke="#2a1306" stroke-width="2.5"/><circle r="5.5" fill="none" stroke="#fff6df" stroke-width="1.7"/>' : '<path d="M-6 -6 6 6M-6 6 6 -6" stroke="#1f120c" stroke-width="7" stroke-linecap="round"/><path d="M-6 -6 6 6M-6 6 6 -6" stroke="#fff6e8" stroke-width="3.6" stroke-linecap="round"/>'}</g>`).join('')}
+      <circle class="sp-ring" r="15" fill="none" stroke="#ffdf94" stroke-width="3" visibility="hidden"/></g></svg>
+      `;
+    $('.sp-replay',body).hidden = false;
+    const dots = $$('.sp-dot', court), count = $('.sp-counter', body), ring = $('.sp-ring', court), info = $('.sp-info', body);
+    const full = shots.length === r.fga && shots.reduce((n,s) => n+s.m,0) === r.fgm;
+    const legend = '<span class="sp-made">●</span> Made <span class="sp-miss">×</span> Missed';
+    const total = n => n + ' / ' + shots.length + (full ? ' shots' : ' mapped');
+    function finish() {
+      clearTimeout(timer);
+      dots.forEach(dot => dot.classList.remove('pending'));
+      count.textContent = total(shots.length);
+    }
+    function inspect(i) {
+      finish();
+      selected = (i + shots.length) % shots.length;
+      const s = shots[selected];
+      ring.setAttribute('visibility','visible');
+      ring.setAttribute('cx',s.x);
+      ring.setAttribute('cy',s.y);
+      info.innerHTML = '<span class="sp-detail"></span>';
+      info.firstChild.textContent = '#' + (selected+1) + '  ' + (s.m ? 'Made' : 'Missed') + ' · ' + (s.three ? '3PT' : '2PT') + ' · ' + Math.round(Math.hypot(s.x,s.y)/10) + ' ft · ' +
+        ({rim:'At rim',paint:'Paint',mid:'Mid-range',c3:'Corner',ab3:'Above break'})[zoneOf(s)];
+      info.setAttribute('aria-live', 'polite');
+    }
+    const svg = $('svg',court);
+    svg.onkeydown = e => {
+      if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.preventDefault(); e.stopPropagation();
+      inspect(e.key === 'ArrowRight' ? selected + 1 : (selected < 0 ? -1 : selected - 1));
+    };
+    svg.onclick = e => {
+      const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const near = shots.map((s,i) => ({i,d:Math.hypot(s.x-point.x,s.y+point.y)})).filter(a=>a.d<24).sort((a,b)=>a.d-b.d);
+      if (near.length) inspect(near[(near.findIndex(a=>a.i===selected)+1)%near.length].i);
+      else { finish(); ring.setAttribute('visibility','hidden'); selected=-1; info.innerHTML=legend; }
+    };
+    function play() {
+      clearTimeout(timer); selected=-1; info.innerHTML=legend; ring.setAttribute('visibility','hidden');
+      dots.forEach(dot=>dot.classList.add('pending'));
+      let n=0;
+      function step() {
+        if (!court.isConnected || !dots[n]?.isConnected) return;
+        dots[n++].classList.remove('pending');
+        count.textContent=total(n);
+        if (n < dots.length) timer=setTimeout(step,Math.min(160,3200/dots.length));
+      }
+      step();
+    }
+    $('.sp-replay',body).onclick = play;
+    info.innerHTML=legend;
+    if (!quiet && onscreen) play(); else finish();
+  }
+  function map() {
+    const r=active(), game=feed?.players?.[r.pid]?.find(g=>g[0]===r.g.i);
+    const fallback=D.star?.id===r.pid && D.star.game===r.g.id ? D.star.shots : null;
+    chart(r,game ? game.slice(1).map(decode) : (fallback || []).map(([x,y,m,v])=>({x,y,m,three:v===3})));
+  }
+  function render() {
+    clearTimeout(timer); selected=-1;
+    const r=active(), p=D.P.get(r.pid), t=D.T[r.team];
+    root.style.setProperty('--club', t.c1);
+    $('.sp-nav span',root).textContent=(index+1)+' / '+rows.length;
+    const split = (label,m,a) => `<div><small>${label}</small><b>${m}/${a}</b> ${a ? pc(m/a) : '–'}</div>`;
+    body.innerHTML=`<div class="sp-id" aria-live="polite">${teamLogo(t,112,t.c1)}<a class="sp-face" href="#p-${r.pid}" aria-label="${esc(p.name)}">${avatar({...p,team:r.team},true)}${teamLogo(t,25,t.c1)}</a>
+      <div><a class="sp-name" href="#p-${r.pid}">${esc(p.name)}</a><div class="sp-score">${r.team} ${r.ts} ${r.home?'vs':'at'} ${r.opp} ${r.os} <b>${r.win?'W':'L'}</b></div></div></div>
+      <div class="sp-line">${[['PTS',r.pts],['REB',r.reb],['AST',r.ast],['FG%',pc(r.fgm/r.fga)]].map(([k,v])=>`<div><strong>${v}</strong> ${k}</div>`).join('')}</div>
+      <div class="sp-map" title="Tap a shot for details"></div>
+      <div class="sp-tools"><div class="sp-info"></div><div class="sp-counter"></div><button type="button" class="sp-replay" hidden aria-label="Replay shot chart">↻ Replay</button></div>
+      <div class="sp-splits">${split('FG',r.fgm,r.fga)}${split('3PT',r.fg3m,r.fg3a)}${split('FT',r.ftm,r.fta)}</div>
+      <div class="sp-links"><a href="#g-${r.g.id}">Box score ↗</a><a href="#p-${r.pid}">Player profile →</a></div>`;
+    map();
+  }
+  function advance(n) { index=(index+n+rows.length)%rows.length; render(); }
+  $$('[data-step]',root).forEach(b=>b.onclick=()=>advance(+b.dataset.step));
+  root.addEventListener('touchstart',e=>{swallow=false;touch=e.touches.length===1?e.touches[0]:null;},{passive:true});
+  root.addEventListener('touchend',e=>{
+    if (!touch || rows.length<2) return;
+    const x=e.changedTouches[0].clientX-touch.clientX, y=e.changedTouches[0].clientY-touch.clientY;
+    touch=null;
+    if (Math.abs(x)>48 && Math.abs(x)>1.6*Math.abs(y)) { swallow=true; advance(x<0?1:-1); }
+  },{passive:true});
+  root.addEventListener('click',e=>{if(swallow && e.detail){swallow=false;e.preventDefault();e.stopPropagation();}},true);
+  render();
+  const observer=new IntersectionObserver(([entry])=>{
+    if (!entry.isIntersecting) return;
+    observer.disconnect(); onscreen=true;
+    const first=active();
+    if (!quiet && $('.sp-map svg',body) && selected < 0) map();
+    loadShots(D.season).then(s=>{feed=s;},()=>{feed=null;}).then(()=>{
+      if (root.isConnected && (first!==active() || !$('.sp-map svg',body))) map();
+    });
+  });
+  observer.observe(root);
+}
+
 async function vHome(r, live) {
-  const L = await loadLogs(); if (!live()) return; const st = D.star, up = D.schedule.filter(g => g.hs == null && g.date >= nowDate()), nd = up[0]?.date, last = D.schedule.filter(g => g.date === D.through && g.hs != null);
+  const L = await loadLogs(); if (!live()) return; const up = D.schedule.filter(g => g.hs == null && g.date >= nowDate()), nd = up[0]?.date, last = D.schedule.filter(g => g.date === D.through && g.hs != null);
   const G1 = new Set(D.schedule.filter(g => g.date === slateDate() && g.hs == null).flatMap(g => [g.h, g.a]));
   const lead = k => { const A = D.players.filter(p => (D.S[k].t === 'c' || isReg(p)) && meets(p, D.S[k]) && val(p, k) != null).sort((a, b) => (val(b, k) - val(a, k)) * (D.S[k].good || 1)).slice(0, 5), mx = Math.max(...A.map(p => Math.abs(val(p, k)))); const t1 = D.T[A[0].team]; return `<div class="ld"><h3><a href="#players" data-set='{"k":"${k}"}'>${esc(D.S[k].n)}</a></h3><a class="top1" href="#p-${A[0].id}" style="background:${t1.c1};color:${inkOn(t1.c1)}">${avatar(A[0], 1)}<span><b>${fmt(k, val(A[0], k))}</b><span>${esc(A[0].name)}</span><small>${esc(t1.city + ' ' + t1.name)}</small></span></a>${A.slice(1).map(p => `<div class="pr" style="grid-template-columns:1fr minmax(44px,28%) 52px"><span class="who">${avatar(p)}<span><a href="#p-${p.id}">${esc(p.name)}</a> <span class="mute">${p.team}</span></span></span><span class="tr"><i style="width:${Math.abs(val(p, k)) / mx * 100}%;background:var(--c0)"></i></span><span>${fmt(k, val(p, k))}</span></div>`).join('')}</div>`; };
   const mv = D.players.filter(isReg).map(p => { const R = rowsOf(L, p.id), a = agg(R.slice(-5)), b = agg(R); return { p, a, b, d: a.pts - b.pts, on: R.length > 9 && dnum(D.through) - dnum(R.at(-1).g.date) < 8 }; }).filter(x => x.on).sort((a, b) => b.d - a.d);
   const mt = A => table(['Player', 'Last 5', 'Season', 'Change'], A.map(x => [{ v: x.p.name, p: x.p }, { v: f1(x.a.pts), b: 1 }, f1(x.b.pts), { v: sg(x.d), q: clamp(50 + x.d * 6, 3, 97) }])), sv = store.get('saved', []).map(i => D.P.get(i)).filter(Boolean);
-  view.innerHTML = `<div class="hero"><div class="w"><div><p class="eyb">Stat Merchant <i>Every stat, in stock.</i></p><h1>Ask for any NBA stat</h1><p>Type it the way you’d say it. Players, teams, matchups, hit rates, and seasons back to Wilt and Russell.</p><div class="ask" id="ask-home"></div><p class="fresh"><a class="btn go" href="#games">${nd === today() ? 'Tonight’s' : 'Next'} games</a><button class="btn" id="rnd" data-tip="Open a random rotation player">Random player</button><span>Stats through ${ld(D.through)}${(() => { const n = D.schedule.filter(g => g.hs == null && g.date > D.through && g.date < today()).length; return n ? `. ${plural(n, 'newer game')} will be added at the next update` : ''; })()}</span></p><div class="chips">${EX.slice(0, innerWidth < 600 ? 4 : 6).map(x => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div><div>${starCourt(st)}<p class="herocap">Every shot from <a href="#p-${st.id}" style="color:inherit;text-decoration:underline">${esc(st.name)}</a>’s ${st.pts} points ${st.matchup.includes('@') ? 'at ' + st.matchup.split('@ ')[1] : 'vs ' + st.matchup.split('vs. ')[1]}, ${sd(st.date)}. Red dots went in.</p></div></div></div>
+  view.innerHTML = `<div class="hero"><div class="w"><div><p class="eyb">Stat Merchant <i>Every stat, in stock.</i></p><h1>Ask for any NBA stat</h1><p>Type it the way you’d say it. Players, teams, matchups, hit rates, and seasons back to Wilt and Russell.</p><div class="ask" id="ask-home"></div><p class="fresh"><a class="btn go" href="#games">${nd === today() ? 'Tonight’s' : 'Next'} games</a><button class="btn" id="rnd" data-tip="Open a random rotation player">Random player</button><span>Stats through ${ld(D.through)}${(() => { const n = D.schedule.filter(g => g.hs == null && g.date > D.through && g.date < today()).length; return n ? `. ${plural(n, 'newer game')} will be added at the next update` : ''; })()}</span></p><div class="chips">${EX.slice(0, innerWidth < 600 ? 4 : 6).map(x => `<button class="chip" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div></div><div id="spotlight" role="region" aria-roledescription="carousel" aria-label="Top scoring performances"></div></div></div>
   <div class="w">${(() => { const F = store.get('teams', []).map(a => D.T[a]).filter(Boolean); return F.length ? `<section><h2>${store.get('name', '') ? esc(store.get('name', '')) + '’s teams' : 'Your teams'}</h2><div class="two">${F.map(t => { const R = teamRows(L, t.ab), x = R.at(-1), n = nextGame(t.ab); return `<a class="potg myt" href="#t-${t.ab.toLowerCase()}" style="background:${t.c1};color:${inkOn(t.c1)};--c2:${t.c2};margin-top:0;max-width:none"><span class="tb big">${t.ab}${teamLogo(t, 64, t.c1)}</span><span><small>${ord(t.seed)} in the ${t.conf}, ${t.strk.replace(/^W /, 'won ').replace(/^L /, 'lost ')} in a row</small><b>${esc(t.name)} <u>${t.w}-${t.l}</u></b>${formDots(t.ab, 10, 1)}<small>${x ? `Last: ${x.pts > x.os ? 'won' : 'lost'} ${x.pts}-${x.os} ${x.home ? 'vs' : 'at'} ${x.opp}, ${sd(x.g.date)}. ` : ''}${n ? `Next: ${n.h === t.ab ? 'vs ' + n.a : 'at ' + n.h}, ${sd(n.date)} ${n.time || ''}` : ''}</small></span></a>`; }).join('')}</div></section>` : ''; })()}${sv.length ? `<section><h2>Your players</h2>${table(['Player', 'Team', 'PTS', 'REB', 'AST', 'Last 5 PTS', 'Last game', 'Next', 'Status'], sv.map(p => { const R = rowsOf(L, p.id), x = R.at(-1), n = nextGame(p.team); return [{ v: p.name, h: '#p-' + p.id }, p.team, ...['pts', 'reb', 'ast'].map(k => ({ v: fmt(k, val(p, k)), q: pct(p, k) })), f1(agg(R.slice(-5)).pts), x ? `${x.pts}-${x.reb}-${x.ast} ${x.home ? 'vs' : 'at'} ${x.opp}` : '–', n ? `${n.h === p.team ? 'vs ' + n.a : 'at ' + n.h}, ${sd(n.date)}` : '–', D.inj.get(p.id)?.status || 'Not listed']; }))}</section>` : ''}
   <section id="hgames">${homeGames()}</section>${(() => { const d = slateDate(), A = (D.proj?.slates[d] || []).map(x => projOf(x[0], d)).filter(P => D.P.has(P.pid) && G1.has(P.team)).sort((a, b) => b.s.pts.v - a.s.pts.v).slice(0, 6); return A.length ? `<section><div class="row"><h2 style="margin:0">Top projections, ${d === today() ? 'tonight' : sd(d)}</h2><span class="sp"></span><a class="btn" href="#tonight">All projections</a></div><div class="perf" style="margin-top:12px">${A.map(P => { const p = D.P.get(P.pid); return `<a href="#p-${p.id}-hits" class="pf1" data-set="${esc(JSON.stringify({ k: 'pts', line: Math.max(.5, Math.round(P.s.pts.v) - .5) }))}">${avatar(p)}<span class="nm"><b>${esc(p.name)}</b><small>${P.home ? 'vs' : 'at'} ${P.opp}, ${f1(P.min, 0)} min</small></span><span class="ln"><b>${f1(P.s.pts.v)}</b><small>PTS</small></span><span class="ln"><b>${f1(P.s.reb.v)}</b><small>REB</small></span><span class="ln"><b>${f1(P.s.ast.v)}</b><small>AST</small></span></a>`; }).join('')}</div></section>` : ''; })()}${(() => { const T = D.players.filter(p => isReg(p) && meets(p, D.S.pts)).sort((a, b) => val(b, 'pts') - val(a, 'pts')).slice(0, 4), S = T.map(p => { const R = rowsOf(L, p.id).filter(r => r.g.type !== 'P'); let t = 0; const v = R.map((r, i) => (t += r.pts) / (i + 1)); return { name: p.name, v: v.slice(4), tip: R.slice(4).map((r, i) => `After game ${i + 5}, ${sd(r.g.date)} (${r.pts} ${r.home ? 'vs' : 'at'} ${r.opp})\n`) }; }); return awTeaser() + (S.length > 1 ? `<section><div class="row"><h2 style="margin:0">Scoring race</h2><span class="sp"></span><a class="btn" href="#players" data-set='{"k":"pts"}'>Full scoring table</a></div><div style="margin-top:10px">${multiLine(S, v => f1(v), ['After 5 games', 'Now'])}</div><p class="note">Each line is a player’s season scoring average after each game he has played, for the top four scorers.</p></section>` : ''); })()}<section id="otd" hidden></section><section><h2>Standings</h2><div class="two">${['East', 'West'].map(c => table([c, 'W-L', 'GB', 'Net', 'L10', 'Streak'], D.teams.filter(t => t.conf === c).sort((a, b) => a.seed - b.seed).map(t => Object.assign([{ v: `${t.seed}. ${t.city} ${t.name}`, html: `<a class="pn" href="#t-${t.ab.toLowerCase()}"><span class="sd">${t.seed}</span>${teamBadge(t)}<span>${esc(t.name)}</span></a>` }, { v: `${t.w}-${t.l}`, b: 1 }, t.gb || '–', { v: sg(t.net_rtg), q: tq(t, 'net_rtg') }, { v: t.l10, html: `${formDots(t.ab)}<span class="l10">${t.l10}</span>` }, { v: t.strk, html: `<span class="sk ${/^W/.test(t.strk) ? 'won' : 'lost'}">${esc(t.strk)}</span>` }], { _cut: t.seed === 6 || t.seed === 10 })))).join('')}</div><p class="note">Dashed lines mark the playoff spots (top 6) and the play-in (7 to 10).</p></section>${(() => { const gs = r => r.pts + .4 * r.fgm - .7 * r.fga - .4 * (r.fta - r.ftm) + .7 * r.oreb + .3 * r.dreb + r.stl + .7 * r.ast + .7 * r.blk - .4 * r.pf - r.tov, d0 = new Date(D.through + 'T12:00:00'); d0.setDate(d0.getDate() - 6); const from = d0.toISOString().slice(0, 10), M = new Map(); for (const r of allRows(L)) { if (r.g.date < from || r.g.type === 'P' || !D.P.has(r.pid)) continue; let a = M.get(r.pid); if (!a) M.set(r.pid, a = []); a.push(r); }
     const best = c => [...M].filter(([i, R]) => R.length >= 3 && D.T[D.P.get(i).team]?.conf === c).map(([i, R]) => ({ p: D.P.get(i), R, s: sum(R.map(gs)) / R.length })).sort((a, b) => b.s - a.s)[0], B = ['East', 'West'].map(c => [c, best(c)]).filter(x => x[1]);
@@ -51,7 +171,8 @@ async function vHome(r, live) {
   ${(() => { const A = D.players.filter(isReg).map(p => { const R = rowsOf(L, p.id).filter(r => r.g.type === 'R'), b = R.filter(r => Math.abs(r.ts - r.os) >= 15), c = R.filter(r => Math.abs(r.ts - r.os) <= 5); return b.length >= 4 && c.length >= 4 ? { p, b: agg(b), c: agg(c) } : null; }).filter(Boolean).map(x => ({ ...x, d: x.b.pts - x.c.pts })).sort((a, b) => b.d - a.d); if (A.length < 12) return ''; const mx = Math.max(...A.slice(0, 6).concat(A.slice(-6)).flatMap(x => [x.b.pts, x.c.pts])), row = (x, cl) => `<a class="pd1${cl ? ' cz' : ''}" href="#p-${x.p.id}-splits" data-tip="${esc(x.p.name)}: ${f1(x.b.pts)} points a game in ${x.b.n} blowouts, ${f1(x.c.pts)} in ${x.c.n} close games"><span>${avatar(x.p)}<b>${esc(x.p.name)}</b></span><span class="pbs"><i><u style="width:${(x.b.pts / mx * 78).toFixed(1)}%"></u>${f1(x.b.pts)}</i><i><u style="width:${(x.c.pts / mx * 78).toFixed(1)}%"></u>${f1(x.c.pts)}</i></span><em>${sg(x.d)}</em></a>`;
     return `<section><h2>Stat padder watch</h2><div class="two"><div><h3 style="margin:0 0 4px">Feasting in blowouts</h3><p class="pkey"><i>Blowouts</i><i>Close games</i></p><div class="pad">${A.slice(0, 6).map(x => row(x)).join('')}</div></div><div><h3 style="margin:0 0 4px">Saving it for close games</h3><p class="pkey"><i>Close games</i><i>Blowouts</i></p><div class="pad">${A.slice(-6).reverse().map(x => row(x, 1)).join('')}</div></div></div><p class="note">Points a game in games decided by 15 or more against games decided by 5 or fewer, regular season, at least four of each. It’s for fun: it shows when the points come, not why. Minutes change in blowouts too.</p></section>`; })()}
   <section class="two"><div><h2>Heating up</h2>${mt(mv.slice(0, 7))}<p class="note">Points over the last five games against the season average.</p></div><div><h2>Cooling off</h2>${mt(mv.slice(-7).reverse())}</div></section></div>`;
-  mountAsk($('#ask-home'), 1); $('#rnd').onclick = () => { const A = D.players.filter(isReg); location.hash = '#p-' + A[Math.floor(Math.random() * A.length)].id; };
+  mountAsk($('#ask-home'), 1);
+  mountSpotlight($('#spotlight'), L); $('#rnd').onclick = () => { const A = D.players.filter(isReg); location.hash = '#p-' + A[Math.floor(Math.random() * A.length)].id; };
   setTimeout(() => loadHist().then(h => { const e = $('#otd'), d = new Date(), k = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), A = h.otd?.[k]; if (!e || !A?.length) return;
     e.innerHTML = `<h2>On this day, ${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</h2><div class="perf">${A.map(r => { const p = D.P.get(r[1]), y = String(r[2]).slice(0, 4); return `<a class="pf1" href="${p ? '#p-' + r[1] : '#l-' + r[1]}">${p ? avatar(p) : legAv(r[1], r[0])}<span class="nm"><b>${esc(r[0])}</b><small>${y}, ${r[5] ? 'vs' : 'at'} ${esc(r[4])}${r[9] ? ', playoffs' : ''}</small></span><span class="ln"><b>${r[6]}</b><small>PTS</small></span><span class="ln"><b>${r[7] ?? '–'}</b><small>REB</small></span><span class="ln"><b>${r[8] ?? '–'}</b><small>AST</small></span></a>`; }).join('')}</div><p class="note">The highest-scoring games played on this date since 1949-50.</p>`; e.hidden = false; }).catch(() => { }), 1200);
 }
