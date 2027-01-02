@@ -54,19 +54,20 @@ const logoVariant = () => (document.documentElement.dataset.theme || (systemDark
 function refreshTeamLogos() {
   const mode = logoVariant();
   for (const img of document.querySelectorAll('.team-logo:not([data-fixed])')) {
-    const src = img.src.replace(/\/global\/[LD]\//, '/global/' + mode + '/');
-    if (src !== img.src) img.src = src;
+    const src = (img.dataset.backup || img.src).replace(/\/global\/[LD]\//, '/global/' + mode + '/');
+    if (img.dataset.backup) img.dataset.backup = src;
+    else if (src !== img.src) img.src = src;
   }
 }
 systemDark.addEventListener('change', refreshTeamLogos);
-// Try the same-origin artwork once before falling back to the jersey or team code.
+// Try the remote artwork once before falling back to the jersey or team code.
 function retryArtwork(img) {
   const backup = img.dataset.backup;
   if (!backup) return img.remove();
   delete img.dataset.backup;
   img.src = backup;
 }
-const teamLogo = (t, size, surface) => t?.id ? `<img class="team-logo"${surface ? ' data-fixed' : ''} loading="lazy" width="${size}" height="${size}" alt="" src="https://cdn.nba.com/logos/nba/${t.id}/global/${surface ? (inkOn(surface) === '#fff' ? 'D' : 'L') : logoVariant()}/logo.svg?v=2026-27" onload="this.classList.add('ready')" data-backup="assets/team-logos/${esc(t.ab)}.svg" onerror="retryArtwork(this)">` : '';
+const teamLogo = (t, size, surface) => t?.id ? `<img class="team-logo"${surface ? ' data-fixed' : ''} loading="lazy" width="${size}" height="${size}" alt="" src="assets/team-logos/${esc(t.ab)}.svg" onload="this.classList.add('ready')" data-backup="https://cdn.nba.com/logos/nba/${t.id}/global/${surface ? (inkOn(surface) === '#fff' ? 'D' : 'L') : logoVariant()}/logo.svg?v=2026-27" onerror="retryArtwork(this)">` : '';
 const teamBadge = (t, ab = t.ab) => `<span class="tb" style="background:${t?.c1 || '#888'};color:${inkOn(t?.c1 || '#888')}">${esc(ab)}${teamLogo(t, 24)}</span>`;
 
 const JERSEY = 'M19 3c2 7 20 7 22 0l11 4c-2 8-2 15 3 20v33H4V27c5-5 5-12 3-20z';
@@ -214,9 +215,9 @@ const avatar = (p, big) => {
   const size = big ? 92 : 32;
   const id = +p.id;
   // The NBA image for Akins is a placeholder. ESPN has his Knicks portrait.
-  const src = id === 1643022 ? 'https://a.espncdn.com/i/headshots/nba/players/full/4683730.png'
+  const remote = id === 1643022 ? 'https://a.espncdn.com/i/headshots/nba/players/full/4683730.png'
     : id > 0 && id < 9000000 ? `https://cdn.nba.com/headshots/nba/latest/260x190/${id}.png` : '';
-  const photo = src ? `<img loading="lazy" decoding="async" width="${size}" height="${size}" alt="" style="--club:${t.c1 || '#777'}" src="${src}" onload="this.classList.add('ready')" data-backup=".card-cache/2026-27/${id}.png" onerror="retryArtwork(this)">` : '';
+  const photo = remote ? `<img loading="lazy" decoding="async" width="${size}" height="${size}" alt="" style="--club:${t.c1 || '#777'}" src=".card-cache/2026-27/${id}.png" onload="this.classList.add('ready')" data-backup="${remote}" onerror="retryArtwork(this)">` : '';
   return `<span class="jr${big ? ' big' : ''}" aria-hidden="true">${jersey}${photo}</span>`;
 };
 const FRAN = { BAL: 'WAS', BLB: 'WAS', BUF: 'LAC', CAP: 'WAS', CHH: 'CHA', CHP: 'WAS', CHZ: 'WAS', CIN: 'SAC', FTW: 'DET', KCK: 'SAC', KCO: 'SAC', MLH: 'ATL', MNL: 'LAL', NJN: 'BKN', NYN: 'BKN', NOH: 'NOP', NOK: 'NOP', NOJ: 'UTA', PHO: 'PHX', PHW: 'GSW', ROC: 'SAC', SDC: 'LAC', SDR: 'HOU', SEA: 'OKC', SFW: 'GSW', STL: 'ATL', SYR: 'PHI', TRI: 'ATL', VAN: 'MEM', WSB: 'WAS', GOS: 'GSW', UTH: 'UTA', SAN: 'SAS', NOR: 'NOP', NYK: 'NYK', NJ: 'BKN', NY: 'NYK', GS: 'GSW', SA: 'SAS', NO: 'NOP', UTAH: 'UTA', WSH: 'WAS', BRK: 'BKN', CHO: 'CHA', PHL: 'PHI' };
